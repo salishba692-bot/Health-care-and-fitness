@@ -82,15 +82,15 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
   const followUpPrompts = isUrdu
     ? [
         'اس کی احتیاطی تدابیر اور سائیڈ ایفیکٹس کیا ہیں؟',
-        'پاکستانی گھریلو پرہیز اور مناسب غذا بتائیں',
+        'صحت بخش گھریلو پرہیز اور مناسب غذا بتائیں',
         'اس کے لیے کون سے خون کے ٹیسٹ کروانے چاہئیں؟',
-        'کب ایمرجنسی ہسپتال (1122) جانا ضروری ہے؟'
+        'کب ایمرجنسی ہسپتال جانا ضروری ہے؟'
       ]
     : [
         'Is ke side effects aur precautions kya hain?',
-        'Pakistani gharelu parhez aur diet batayein',
+        'Healthy home parhez aur balanced diet batayein',
         'Kaunse blood tests karwane chahiye?',
-        'Kab emergency hospital (1122) jana zaroori hai?'
+        'Kab emergency hospital jana zaroori hai?'
       ];
 
   const handleConsult = async (queryText?: string) => {
@@ -121,8 +121,9 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
         })
       });
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json() : null;
+      if (res.ok && data?.success) {
         const aiMsg: ChatMessage = {
           id: `msg-a-${Date.now()}`,
           role: 'assistant',
@@ -131,7 +132,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
         };
         setMessages(prev => [...prev, aiMsg]);
       } else {
-        setError(data.message || 'Unable to complete medical consultation. Please try again.');
+        setError(data?.message || 'Unable to complete medical consultation. Please try again.');
       }
     } catch (err: any) {
       setError(err?.message || 'Network error communicating with AI Medical Consultant.');
@@ -178,8 +179,8 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
           
           <p className="text-sm sm:text-base text-rose-100 max-w-3xl leading-relaxed">
             {isUrdu
-              ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO) کے معیارات کے مطابق بیماریوں کی تعریف، وجوہات، مستند علاج، لیب رپورٹس کی تفصیل اور پاکستانی غذائی پلان حاصل کرنے کے لیے مسلسل سوالات پوچھیں۔'
-              : <>Ask simple questions and follow-ups to learn what a disease means, what causes it, standard doctor-used medicines, lab report explanations, and Pakistani diet tips based on <strong>World Health Organization (WHO)</strong> standards.</>}
+              ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO) کے معیارات کے مطابق بیماریوں کی تعریف، وجوہات، مستند علاج، لیب رپورٹس کی تفصیل اور متوازن غذائی پلان حاصل کرنے کے لیے مسلسل سوالات پوچھیں۔'
+              : <>Ask simple questions and follow-ups to learn what a disease means, what causes it, standard doctor-used medicines, lab report explanations, and balanced diet tips based on <strong>World Health Organization (WHO)</strong> standards.</>}
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-amber-200/90 font-medium">
@@ -193,7 +194,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
             </span>
             <span className="flex items-center gap-1">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              {isUrdu ? 'پاکستان کے 7 شہروں کے ایمرجنسی ہسپتال' : 'Hospitals in 7 Pakistani Cities'}
+              {isUrdu ? '11 عالمی ممالک کے ایمرجنسی ہسپتال' : 'Hospitals in 11 Global Countries'}
             </span>
           </div>
         </div>
@@ -443,8 +444,8 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
               <ShieldCheck className="w-4 h-4 text-[#722F37]" />
               <span>
                 {isUrdu
-                  ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO) اور پاکستان ہیلتھ گائیڈلائنز کے عین مطابق'
-                  : 'Follows WHO & Pakistan Health Guidelines'}
+                  ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO)، CDC اور NHS گائیڈلائنز کے عین مطابق'
+                  : 'Follows WHO, CDC & NHS Global Guidelines'}
               </span>
             </div>
 

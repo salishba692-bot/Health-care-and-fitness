@@ -49,7 +49,7 @@ const EPI_SCHEDULE: EpiDose[] = [
     ageEn: '9 Months (نو ماہ)',
     ageUr: '9 ماہ',
     vaccines: 'Measles-Rubella (MR-1) + Typhoid (TCV) + IPV-2',
-    preventsEn: 'Measles, Rubella & Drug-Resistant Typhoid Fever (common in Pakistan)',
+    preventsEn: 'Measles, Rubella & Drug-Resistant Typhoid Fever (recommended in endemic areas)',
     preventsUr: 'خسرہ، روبیلا اور ٹائیفائیڈ بخار سے بچاؤ',
   },
   {
@@ -91,15 +91,15 @@ export const VaccinationScheduleSection: React.FC = () => {
         <div>
           <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200 inline-flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" />
-            {isUrdu ? 'ڈبلیو ایچ او اور ای پی آئی پاکستان شیڈول' : 'WHO & Pakistan EPI Free Immunization Schedule'}
+            {isUrdu ? 'ڈبلیو ایچ او (WHO) عالمی حفاظتی ٹیکہ جات شیڈول' : 'WHO Global Free Immunization Schedule'}
           </span>
           <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#4A121A] mt-1.5">
             {isUrdu ? 'بچوں کے حفاظتی ٹیکے اور زچہ و بچہ کی صحت' : 'Child Vaccination Tracker & Maternal Wellness Guide'}
           </h3>
           <p className="text-xs sm:text-sm text-[#6E5A54] mt-0.5">
             {isUrdu
-              ? 'پاکستان کے تمام سرکاری ہسپتالوں اور EPI مراکز پر یہ تمام ٹیکے بالکل مفت لگائے جاتے ہیں۔'
-              : 'All EPI vaccines listed below are available 100% free across government hospitals & BHUs in all 7 Pakistani cities.'}
+              ? 'عالمی ادارہ صحت (WHO) کے تحت بچوں کے یہ بنیادی حفاظتی ٹیکے سرکاری مراکزِ صحت پر مفت دستیاب ہوتے ہیں۔'
+              : 'WHO Expanded Programme on Immunization (EPI) vaccines are provided free at public child health clinics worldwide.'}
           </p>
         </div>
 

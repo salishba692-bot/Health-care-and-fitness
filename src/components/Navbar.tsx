@@ -90,15 +90,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-300"></span>
             </span>
             <span className="text-amber-200 font-semibold tracking-wide uppercase text-[11px] shrink-0">
-              {isUrdu ? 'پاکستان ایمرجنسی 24/7:' : 'Pakistan Emergency 24/7:'}
+              {isUrdu ? 'عالمی ایمرجنسی 24/7:' : 'Global ER 24/7:'}
             </span>
             <span className="hidden sm:inline text-rose-100 truncate">
               {isUrdu
-                ? 'ریسکیو 1122 | ایدھی 115 | چھیپا 1020 | NICVD | میو / پمز / ایل آر ایچ ایمرجنسی'
-                : 'Rescue 1122 | Edhi: 115 | Chhipa: 1020 | NICVD: (021) 9920-1275 | Mayo / PIMS / LRH ER'}
+                ? 'امریکہ/کینیڈا: 911 | برطانیہ: 999 | یورپ/یو اے ای: 112 | سعودی عرب: 997 | آسٹریلیا: 000 | جاپان: 119'
+                : 'USA/Canada: 911 | UK: 999 | EU/Switzerland: 112 | UAE: 998 | Saudi: 997 | Australia: 000 | Japan: 119'}
             </span>
             <span className="sm:hidden text-rose-100 truncate">
-              {isUrdu ? 'ایمبولینس: 1122 یا 115' : 'Dial Rescue 1122 or 115'}
+              {isUrdu ? 'ایمرجنسی: 911 / 999 / 112 / 000' : 'ER: 911 / 999 / 112 / 000'}
             </span>
           </div>
           <button 
@@ -106,7 +106,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="text-amber-200 hover:text-white underline text-[11px] font-medium shrink-0 ml-3 flex items-center gap-1 cursor-pointer"
           >
             <PhoneCall className="w-3 h-3" />
-            <span>{isUrdu ? 'ایمرجنسی نمبرز' : 'Emergency Directory'}</span>
+            <span>{isUrdu ? 'عالمی ایمرجنسی نمبرز' : 'Global Emergency Directory'}</span>
           </button>
         </div>
       </div>
@@ -122,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <img
               src={carehubLogo}
-              alt="CareHub Pakistan Logo"
+              alt="CareHub Global Health Logo"
               referrerPolicy="no-referrer"
               className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl object-cover shadow-md shadow-[#722F37]/20 border border-[#D9C4B5] bg-[#FAF7F2] group-hover:scale-105 transition-transform shrink-0"
             />
@@ -130,11 +130,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="flex items-center gap-1.5">
                 <span className="text-lg sm:text-2xl font-serif font-bold text-[#4A121A] tracking-tight">CareHub</span>
                 <span className="hidden xs:inline-block sm:inline-block text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full bg-[#722F37]/10 text-[#722F37] font-semibold tracking-wide border border-[#722F37]/20 whitespace-nowrap">
-                  Pakistan • WHO
+                  Global • WHO
                 </span>
               </div>
               <p className="text-[10px] sm:text-[11px] text-[#78615A] tracking-wide font-medium hidden sm:block truncate">
-                {isUrdu ? 'صحت، ہسپتال اور AI میڈیکل ہب' : 'Health, Hospitals & AI Medical Hub'}
+                {isUrdu ? 'عالمی صحت، 11 ممالک کے ہسپتال اور AI ہب' : 'Global Health, Hospitals & AI Medical Hub'}
               </p>
             </div>
           </div>
@@ -301,12 +301,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="w-full flex items-center justify-center space-x-2 px-4 py-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold text-sm cursor-pointer"
             >
               <ShieldAlert className="w-4 h-4 text-rose-600" />
-              <span>{isUrdu ? 'پاکستان 24/7 ایمرجنسی ہاٹ لائنز' : 'Pakistan 24/7 Emergency Hotlines'}</span>
+              <span>{isUrdu ? 'عالمی 24/7 ایمرجنسی ہاٹ لائنز' : 'Global 24/7 Emergency Hotlines'}</span>
             </button>
-            <div className="flex justify-between text-xs text-[#78615A] pt-2 px-1">
-              <button onClick={() => handleNavClick('terms')} className="hover:underline">Terms of Service</button>
-              <button onClick={() => handleNavClick('privacy')} className="hover:underline">Privacy Policy</button>
-              <button onClick={() => handleNavClick('sitemap')} className="hover:underline">Sitemap & Robots</button>
+            <div className="flex justify-center gap-6 text-xs text-[#78615A] pt-2 px-1">
+              <button onClick={() => handleNavClick('terms')} className="hover:underline cursor-pointer">
+                {isUrdu ? 'شرائط و ضوابط' : 'Terms of Service'}
+              </button>
+              <button onClick={() => handleNavClick('privacy')} className="hover:underline cursor-pointer">
+                {isUrdu ? 'پرائیویسی پالیسی' : 'Privacy Policy'}
+              </button>
             </div>
           </div>
         </div>

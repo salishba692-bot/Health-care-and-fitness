@@ -6,37 +6,37 @@ import {
   X,
   RotateCcw
 } from 'lucide-react';
-import { PAKISTAN_CITIES, KARACHI_ZONES } from '../data/hospitalsData';
-import { PakistanCity, KarachiZone } from '../types';
+import { GLOBAL_COUNTRIES } from '../data/hospitalsData';
+import { GlobalCountry, PakistanCity } from '../types';
 import { useLanguage } from '../context/LanguageContext';
-import { CITY_URDU } from '../data/urduTranslations';
+import { COUNTRY_URDU } from '../data/urduTranslations';
 
 interface HealthAssessmentScannerProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigateTab: (tab: string) => void;
   onNavigateToCity?: (city: PakistanCity) => void;
+  onNavigateToCountry?: (country: string) => void;
 }
 
 export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = ({
   isOpen,
   onClose,
   onNavigateTab,
-  onNavigateToCity
+  onNavigateToCountry
 }) => {
   const { isUrdu } = useLanguage();
   const [step, setStep] = useState<number>(1);
   const [bpLevel, setBpLevel] = useState<string>('normal');
   const [sugarLevel, setSugarLevel] = useState<string>('normal');
-  const [selectedCity, setSelectedCity] = useState<PakistanCity>('Karachi');
-  const [selectedZone, setSelectedZone] = useState<KarachiZone>('Clifton & Defence');
+  const [selectedCountry, setSelectedCountry] = useState<GlobalCountry>('United States');
   const [primaryConcern, setPrimaryConcern] = useState<string>('general');
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
-  const cityLabel = (c: PakistanCity) => (isUrdu ? CITY_URDU[c] || c : c);
+  const countryLabel = (c: GlobalCountry) => (isUrdu ? COUNTRY_URDU[c] || c : c);
 
   const handleStartScan = () => {
     setIsScanning(true);
@@ -111,7 +111,7 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
                 {isUrdu ? 'کیئر ہب WHO ہیلتھ اسکین' : 'CareHub WHO Health Scan'}
               </h3>
               <p className="text-xs text-[#78615A]">
-                {isUrdu ? 'ذاتی طبی جائزہ اور پاکستان کے 7 شہروں کے ہسپتالوں کی رہنمائی' : 'Personalized Triage & Pakistan 7-City Hospital Route'}
+                {isUrdu ? 'ذاتی طبی جائزہ اور 11 عالمی ممالک کے ہسپتالوں کی رہنمائی' : 'Personalized Triage & 11-Country Global Hospital Route'}
               </p>
             </div>
           </div>
@@ -133,8 +133,8 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
               </h4>
               <p className="text-xs text-[#78615A]">
                 {isUrdu
-                  ? `${cityLabel(selectedCity)} کے بڑے ہسپتالوں اور طبی غذائی پروٹوکول سے موازنہ کیا جا رہا ہے۔`
-                  : `Calibrating against ${selectedCity} tertiary hospitals & clinical nutrition protocols.`}
+                  ? `${countryLabel(selectedCountry)} کے بڑے ہسپتالوں اور طبی غذائی پروٹوکول سے موازنہ کیا جا رہا ہے۔`
+                  : `Calibrating against ${selectedCountry} tertiary hospitals & clinical nutrition protocols.`}
               </p>
             </div>
           ) : !hasResult ? (
@@ -278,46 +278,32 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
               {step === 3 && (
                 <div className="space-y-3">
                   <h4 className="font-serif text-base font-bold text-[#4A121A]">
-                    {isUrdu ? 'آپ پاکستان کے کس بڑے شہر میں مقیم ہیں؟' : 'Which major city in Pakistan are you located in?'}
+                    {isUrdu ? 'آپ کس عالمی ملک میں مقیم ہیں یا علاج تلاش کر رہے ہیں؟' : 'Which global country are you looking for care in?'}
                   </h4>
                   <p className="text-xs text-[#78615A]">
                     {isUrdu
-                      ? 'ہم آپ کے شہر کے مستند 24/7 ایمرجنسی ہسپتالوں اور ماہر ڈاکٹروں سے رہنمائی کرتے ہیں۔'
-                      : 'We match verified 24/7 emergency hospitals and tertiary specialists in your city.'}
+                      ? 'ہم آپ کے منتخب ملک کے تصدیق شدہ 24/7 ایمرجنسی ہسپتالوں اور ماہر ڈاکٹروں سے رہنمائی کرتے ہیں۔'
+                      : 'We match verified 24/7 emergency hospitals and tertiary specialists in your selected country.'}
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {PAKISTAN_CITIES.map(city => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+                    {GLOBAL_COUNTRIES.map((countryObj) => (
                       <div
-                        key={city}
-                        onClick={() => setSelectedCity(city)}
+                        key={countryObj.name}
+                        onClick={() => setSelectedCountry(countryObj.name)}
                         className={`p-3 rounded-xl border text-xs font-medium cursor-pointer flex items-center justify-between ${
-                          selectedCity === city 
+                          selectedCountry === countryObj.name 
                             ? 'bg-white border-[#722F37] text-[#722F37] font-bold shadow-xs' 
                             : 'bg-[#FAF7F2] border-[#E8DDD2] text-[#5A453F] hover:bg-white'
                         }`}
                       >
-                        <span>📍 {cityLabel(city)}</span>
-                        {selectedCity === city && <CheckCircle2 className="w-4 h-4 text-[#722F37]" />}
+                        <span className="flex items-center gap-1.5">
+                          <span>{countryObj.flag}</span>
+                          <span>{countryLabel(countryObj.name)}</span>
+                        </span>
+                        {selectedCountry === countryObj.name && <CheckCircle2 className="w-4 h-4 text-[#722F37]" />}
                       </div>
                     ))}
                   </div>
-
-                  {selectedCity === 'Karachi' && (
-                    <div className="pt-2">
-                      <label className="text-[11px] font-bold text-[#722F37] uppercase tracking-wider block mb-1.5">
-                        {isUrdu ? 'کراچی کا علاقہ / ڈویژن (اختیاری):' : 'Karachi Area / Division (Optional):'}
-                      </label>
-                      <select
-                        value={selectedZone}
-                        onChange={(e) => setSelectedZone(e.target.value as KarachiZone)}
-                        className="w-full px-3 py-2 rounded-xl bg-white border border-[#D9C4B5] text-xs font-medium text-[#4A121A]"
-                      >
-                        {KARACHI_ZONES.map(z => (
-                          <option key={z} value={z}>{z}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
 
                   <div className="pt-2 flex justify-between">
                     <button
@@ -357,11 +343,11 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
                       {
                         id: 'diabetes_diet',
                         label: isUrdu ? 'ٹائپ 2 ذیابیطس اور شوگر کنٹرول' : 'Type 2 Diabetes Glycemic Stabilization',
-                        sub: isUrdu ? 'کم گلائسیمک پاکستانی خوراک اور کھانے کے بعد چہل قدمی' : 'Low-GI Pakistani meal plan and post-meal activity'
+                        sub: isUrdu ? 'کم گلائسیمک متوازن خوراک اور کھانے کے بعد چہل قدمی' : 'Low-GI balanced meal plan and post-meal activity'
                       },
                       {
                         id: 'emergency',
-                        label: isUrdu ? `${cityLabel(selectedCity)} میں فوری ہسپتال کیئر` : `Urgent Hospital Care in ${selectedCity}`,
+                        label: isUrdu ? `${countryLabel(selectedCountry)} میں فوری ہسپتال کیئر` : `Urgent Hospital Care in ${selectedCountry}`,
                         sub: isUrdu ? 'فوری طبی معائنہ یا ایمرجنسی ماہر وارڈ' : 'Immediate medical triage or emergency specialist wing'
                       }
                     ].map(opt => (
@@ -416,29 +402,29 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
                 <p className="text-xs leading-relaxed">{result.advice}</p>
               </div>
 
-              {/* Matched City Hospital */}
+              {/* Matched Global Country Hospital */}
               <div className="p-4 bg-white rounded-2xl border border-[#E0D2C7] space-y-2">
                 <span className="text-xs font-bold text-[#722F37] uppercase tracking-wider block">
                   {isUrdu
-                    ? `${cityLabel(selectedCity)}${selectedCity === 'Karachi' ? ` (${selectedZone})` : ''} میں تجویز کردہ علاج`
-                    : `Recommended Care in ${selectedCity}${selectedCity === 'Karachi' ? ` (${selectedZone})` : ''}`}
+                    ? `${countryLabel(selectedCountry)} میں تجویز کردہ علاج`
+                    : `Recommended Care in ${selectedCountry}`}
                 </span>
                 <p className="text-xs text-[#5F4B44] leading-relaxed">
                   {isUrdu ? (
                     <>
-                      آپ کے شہر اور صحت کے علامات کی بنیاد پر ہماری ڈائریکٹری میں <strong>{cityLabel(selectedCity)}</strong> کے مستند بڑے ہسپتال شامل ہیں جہاں کارڈیالوجی، شوگر اور 24/7 ایمرجنسی کی سہولیات موجود ہیں۔
+                      آپ کے منتخب ملک اور صحت کے علامات کی بنیاد پر ہماری ڈائریکٹری میں <strong>{countryLabel(selectedCountry)}</strong> کے مستند بڑے ہسپتال شامل ہیں جہاں کارڈیالوجی، شوگر اور 24/7 ایمرجنسی کی سہولیات موجود ہیں۔
                     </>
                   ) : (
                     <>
-                      Based on your city and health markers, our directory features verified tertiary centers in <strong>{selectedCity}</strong> equipped with cardiology, endocrinology, and 24/7 emergency wings.
+                      Based on your location and health markers, our directory features verified tertiary centers in <strong>{selectedCountry}</strong> equipped with cardiology, endocrinology, and 24/7 emergency wings.
                     </>
                   )}
                 </p>
                 <button
                   onClick={() => {
                     onClose();
-                    if (onNavigateToCity) {
-                      onNavigateToCity(selectedCity);
+                    if (onNavigateToCountry) {
+                      onNavigateToCountry(selectedCountry);
                     } else {
                       onNavigateTab('hospitals');
                     }
@@ -446,7 +432,7 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
                   className="text-xs font-bold text-[#722F37] hover:underline flex items-center gap-1 pt-1 cursor-pointer"
                 >
                   <span>
-                    {isUrdu ? `${cityLabel(selectedCity)} کے مستند ہسپتال دیکھیں ←` : `Explore Verified Hospitals in ${selectedCity} →`}
+                    {isUrdu ? `${countryLabel(selectedCountry)} کے مستند ہسپتال دیکھیں ←` : `Explore Verified Hospitals in ${selectedCountry} →`}
                   </span>
                 </button>
               </div>

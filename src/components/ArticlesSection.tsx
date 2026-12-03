@@ -29,7 +29,7 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   const handleShare = (slug: string) => {
-    navigator.clipboard?.writeText(window.location.origin + '/#articles-' + slug);
+    navigator.clipboard?.writeText(window.location.origin + '/articles/' + slug);
     setCopiedSlug(slug);
     setTimeout(() => setCopiedSlug(null), 2500);
   };
@@ -53,7 +53,7 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
           </h1>
           <p className="text-sm text-[#6E5A54] mt-1 max-w-2xl">
             {isUrdu
-              ? 'پاکستانی آبادی میں ہائی بلڈ پریشر، ذیابیطس، کولیسٹرول اور ڈینگی بخار کے علاج اور حفاظتی تدابیر پر مستند اور عملی رہنمائی۔'
+              ? 'ہائی بلڈ پریشر، ذیابیطس، کولیسٹرول اور ڈینگی بخار کے علاج اور حفاظتی تدابیر پر مستند اور عملی عالمی رہنمائی۔'
               : 'Practical, evidence-backed guides on managing hypertension, reversing prediabetes in South Asian populations, and recognizing acute clinical warning signs.'}
           </p>
         </div>

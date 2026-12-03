@@ -1,4 +1,4 @@
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -8,6 +8,7 @@ import { DISEASES_DATA } from './src/data/diseasesData.ts';
 import { NUTRITION_PLANS } from './src/data/nutritionPlansData.ts';
 import { ARTICLES_DATA } from './src/data/articlesData.ts';
 import { INITIAL_METRICS_DATA } from './src/data/fitnessMetricsData.ts';
+import { PSYCHOLOGICAL_DISORDERS_DATA } from './src/data/psychologicalDisordersData.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,7 +16,78 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '32kb' }));
+
+// Global Security Headers Middleware
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+  }
+  next();
+});
+
+// Lightweight In-Memory Sliding Window Rate Limiter
+function createRateLimiter(maxRequests: number, windowMs: number, message: string) {
+  const hits = new Map<string, number[]>();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const recent = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
+
+    if (recent.length >= maxRequests) {
+      return res.status(429).json({ success: false, message });
+    }
+
+    recent.push(now);
+    hits.set(ip, recent);
+
+    if (hits.size > 2000) {
+      for (const [key, timestamps] of hits.entries()) {
+        if (timestamps.every((ts) => now - ts >= windowMs)) {
+          hits.delete(key);
+        }
+      }
+    }
+    next();
+  };
+}
+
+const apiGeneralLimiter = createRateLimiter(120, 60_000, 'Too many requests. Please wait a moment.');
+const aiConsultLimiter = createRateLimiter(20, 60_000, 'AI consultation rate limit reached. Please try again in a minute.');
+const metricsWriteLimiter = createRateLimiter(30, 60_000, 'Too many metric updates. Please wait a minute.');
+
+app.use('/api', apiGeneralLimiter);
+
+function sanitizePlainText(input: unknown, maxLen: number): string {
+  if (typeof input !== 'string') return '';
+  return input
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function getSafeBaseUrl(req: Request): string {
+  if (process.env.APP_URL && /^https?:\/\//i.test(process.env.APP_URL)) {
+    return process.env.APP_URL.replace(/\/+$/, '');
+  }
+  const forwardedHost = req.headers['x-forwarded-host'];
+  const rawHost = Array.isArray(forwardedHost) ? forwardedHost[0] : (forwardedHost || req.headers.host);
+  if (rawHost && /^[a-zA-Z0-9.-]+(:\d+)?$/.test(rawHost)) {
+    const proto = req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production' ? 'https' : req.protocol || 'http';
+    return `${proto}://${rawHost}`;
+  }
+  return 'https://ais-pre-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app';
+}
 
 // Persistent JSON file storage for vitals metrics across server restarts
 const METRICS_STORE_PATH = '/tmp/carehub-metrics.json';
@@ -45,21 +117,39 @@ function saveMetricsStore(data: typeof INITIAL_METRICS_DATA) {
 
 let userMetricsStore = loadMetricsStore();
 
-// API: Pakistan Hospitals Directory Across 7 Major Cities
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    service: 'CareHub Global Health Portal API',
+    hospitalsCount: HOSPITALS_DATA.length,
+    diseasesCount: DISEASES_DATA.length,
+    disordersCount: PSYCHOLOGICAL_DISORDERS_DATA.length
+  });
+});
+
+// API: Global Hospitals Directory (11 Countries, 45+ Hospitals)
 app.get('/api/hospitals', (req: Request, res: Response) => {
-  const { city, zone, specialty, emergency, q } = req.query;
+  const { country, city, zone, specialty, emergency, q } = req.query;
   let results = [...HOSPITALS_DATA];
 
+  if (country && typeof country === 'string' && country !== 'All') {
+    const c = sanitizePlainText(country, 60).toLowerCase();
+    results = results.filter(h => h.country.toLowerCase() === c);
+  }
+
   if (city && typeof city === 'string' && city !== 'All') {
-    results = results.filter(h => h.city.toLowerCase() === city.toLowerCase());
+    const ct = sanitizePlainText(city, 80).toLowerCase();
+    results = results.filter(h => h.city.toLowerCase() === ct);
   }
 
   if (zone && typeof zone === 'string' && zone !== 'All') {
-    results = results.filter(h => h.zone && h.zone.toLowerCase() === zone.toLowerCase());
+    const zn = sanitizePlainText(zone, 80).toLowerCase();
+    results = results.filter(h => h.zone && h.zone.toLowerCase() === zn);
   }
 
   if (specialty && typeof specialty === 'string' && specialty !== 'All') {
-    results = results.filter(h => h.specialties.some(s => s.toLowerCase().includes((specialty as string).toLowerCase())));
+    const sp = sanitizePlainText(specialty, 80).toLowerCase();
+    results = results.filter(h => h.specialties.some(s => s.toLowerCase().includes(sp)));
   }
 
   if (emergency === 'true') {
@@ -67,21 +157,25 @@ app.get('/api/hospitals', (req: Request, res: Response) => {
   }
 
   if (q && typeof q === 'string') {
-    const term = q.toLowerCase();
-    results = results.filter(h => 
-      h.name.toLowerCase().includes(term) ||
-      h.address.toLowerCase().includes(term) ||
-      h.city.toLowerCase().includes(term) ||
-      (h.zone && h.zone.toLowerCase().includes(term)) ||
-      h.specialties.some(s => s.toLowerCase().includes(term))
-    );
+    const term = sanitizePlainText(q, 100).toLowerCase();
+    if (term) {
+      results = results.filter(h =>
+        h.name.toLowerCase().includes(term) ||
+        h.country.toLowerCase().includes(term) ||
+        h.address.toLowerCase().includes(term) ||
+        h.city.toLowerCase().includes(term) ||
+        (h.zone && h.zone.toLowerCase().includes(term)) ||
+        h.specialties.some(s => s.toLowerCase().includes(term))
+      );
+    }
   }
 
   res.json({ success: true, count: results.length, data: results });
 });
 
 app.get('/api/hospitals/:id', (req: Request, res: Response) => {
-  const hospital = HOSPITALS_DATA.find(h => h.id === req.params.id);
+  const safeId = sanitizePlainText(req.params.id, 80);
+  const hospital = HOSPITALS_DATA.find(h => h.id === safeId);
   if (!hospital) {
     return res.status(404).json({ success: false, message: 'Hospital not found' });
   }
@@ -89,11 +183,13 @@ app.get('/api/hospitals/:id', (req: Request, res: Response) => {
 });
 
 // Multi-Turn AI Medical Consultant & Treatment Guidance Endpoint (Gemini API)
-app.post('/api/ai/medical-consult', async (req: Request, res: Response) => {
+app.post('/api/ai/medical-consult', aiConsultLimiter, async (req: Request, res: Response) => {
   try {
-    const { query, history, lang } = req.body;
-    if (!query || typeof query !== 'string') {
-      return res.status(400).json({ success: false, message: 'Medical query is required' });
+    const { query: rawQuery, history, lang } = req.body || {};
+    const query = sanitizePlainText(rawQuery, 1200);
+
+    if (query.length < 2) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid medical question (minimum 2 characters).' });
     }
 
     const preferUrdu = lang === 'ur';
@@ -102,8 +198,8 @@ app.post('/api/ai/medical-consult', async (req: Request, res: Response) => {
       return res.json({
         success: true,
         answer: preferUrdu
-          ? `[WHO مستند طبی رہنمائی برائے: "${query}"]\n\n1. ابتدائی طبی جائزہ: براہ کرم اپنا بلڈ پریشر، شوگر اور جسمانی درجہ حرارت چیک کریں۔\n2. WHO معیاری علاج: صاف پانی کا استعمال بڑھائیں، مقررہ ادویات جاری رکھیں اور ڈاکٹر کے مشورے کے بغیر درد کش ادویات (NSAIDs) نہ کھائیں۔\n3. ہنگامی صورتحال: تیز بخار، سانس میں دشواری یا سینے میں درد کی صورت میں ریسکیو 1122 پر کال کریں یا قریبی بڑے ہسپتال (AKUH, NICVD, PIMS, Mayo یا Shifa) تشریف لے جائیں۔`
-          : `[WHO Evidence-Based Clinical Guidance for: "${query}"]\n\n1. Clinical Assessment: Please record baseline vitals (Blood Pressure, Blood Glucose, Body Temperature).\n2. Standard WHO Treatment: Ensure adequate oral hydration, maintain prescribed medications, and avoid unverified over-the-counter NSAIDs.\n3. Pakistan Emergency Care: If acute pain, breathing distress, or high fever persist, contact Rescue 1122 or visit your nearest tertiary center (NICVD, AKUH, PIMS, Mayo, or Shifa).`
+          ? `[WHO اور عالمی طبی رہنمائی برائے: "${query}"]\n\n1. ابتدائی طبی جائزہ: براہ کرم اپنا بلڈ پریشر، شوگر اور جسمانی درجہ حرارت چیک کریں۔\n2. WHO معیاری علاج: صاف پانی کا استعمال بڑھائیں، ڈاکٹر کی مقررہ ادویات جاری رکھیں اور بغیر مشورے کے درد کش ادویات نہ لیں۔\n3. ہنگامی صورتحال: تیز بخار، سانس میں دشواری یا سینے میں درد کی صورت میں اپنے ملک کے ایمرجنسی نمبر (1122 / 911 / 999 / 112) پر کال کریں یا قریبی بڑے ہسپتال تشریف لے جائیں۔`
+          : `[WHO & Global Evidence-Based Guidance for: "${query}"]\n\n1. Clinical Assessment: Please record baseline vitals (Blood Pressure, Blood Glucose, Body Temperature).\n2. Standard WHO Care: Maintain adequate hydration, continue prescribed medications, and consult a licensed physician before taking unverified over-the-counter NSAIDs.\n3. Emergency Care: If acute chest pain, breathing distress, or neurological numbness occurs, call your local emergency number (911, 999, 112, or 1122) immediately.`
       });
     }
 
@@ -120,24 +216,28 @@ app.post('/api/ai/medical-consult', async (req: Request, res: Response) => {
       ? `The user currently has the app set to URDU (اردو) mode. Respond clearly in natural Urdu script (اردو) with clear headings and include standard English medical/medicine terms in parentheses for safety and clarity, unless the user explicitly asks in English.`
       : `Support English, Roman Urdu, and Urdu seamlessly matching the user's query language.`;
 
-    const systemInstruction = `You are CareHub Pakistan's Senior Clinical AI Medical Consultant. You provide accurate, evidence-based, WHO (World Health Organization)-compliant medical diagnosis guidance, causes, symptoms, lab test interpretation, and exact clinical treatments.
+    const systemInstruction = `You are CareHub Global's Senior Clinical AI Medical Consultant. You provide accurate, evidence-based medical awareness aligned with the World Health Organization (WHO), CDC, NHS, and international clinical guidelines covering overview, root causes, symptoms, lab test interpretation, and treatment concepts.
 Structure initial answers clearly:
 1. Medical Condition Overview & WHO Clinical Definition
 2. Root Causes, Pathophysiology & Risk Factors
-3. Accurate Medical Treatments, Pharmacotherapy & Procedures (standard medicines, clinical dosages overview with prescription warning)
-4. Dietary & Lifestyle Guidance (calibrated for South Asian / Pakistani cuisine, low sodium, low GI)
-5. Red Flag Emergency Symptoms & Nearest Pakistani Tertiary Care Action (e.g. Rescue 1122, NICVD, Mayo, PIMS, LRH, Civil Quetta).
+3. Evidence-Based Treatments & Medication Overview (with clear reminder to consult a licensed physician before starting/stopping prescriptions)
+4. Dietary & Lifestyle Guidance (DASH, low-GI balanced nutrition, safe physical activity)
+5. Red Flag Emergency Symptoms & Urgent Care Action (local emergency services: 911, 999, 112, 1122, 000, 119).
 For follow-up questions in an ongoing conversation, directly address the patient's specific follow-up using previous context while staying aligned with WHO clinical guidelines. ${languageDirective}`;
 
-    // Build multi-turn contents array if conversation history exists
     const contentsPayload = Array.isArray(history) && history.length > 0
       ? [
           ...history
-            .filter((m: any) => m && typeof m.text === 'string' && (m.role === 'user' || m.role === 'assistant'))
+            .filter((m: unknown): m is { role: 'user' | 'assistant'; text: string } =>
+              Boolean(m) &&
+              typeof m === 'object' &&
+              typeof (m as any).text === 'string' &&
+              ((m as any).role === 'user' || (m as any).role === 'assistant')
+            )
             .slice(-10)
-            .map((m: any) => ({
+            .map((m) => ({
               role: m.role === 'assistant' ? 'model' : 'user',
-              parts: [{ text: m.text }]
+              parts: [{ text: sanitizePlainText(m.text, 1500) }]
             })),
           { role: 'user', parts: [{ text: query }] }
         ]
@@ -155,83 +255,45 @@ For follow-up questions in an ongoing conversation, directly address the patient
       answerText = response.text || '';
     } catch (genAiErr: any) {
       console.warn('Gemini transient API notice, generating structured WHO clinical fallback:', genAiErr?.message);
-      
+
       const qLower = query.toLowerCase();
       if (qLower.includes('sugar') || qLower.includes('diabetes')) {
-        answerText = `### WHO Clinical Guidance: Type 2 Diabetes Mellitus (ذیابیطس)
+        answerText = `### WHO Clinical Guidance: Type 2 Diabetes Mellitus
 
 **1. WHO Clinical Definition & Diagnostic Criteria**
-Type 2 Diabetes is a progressive metabolic disorder characterized by peripheral insulin resistance and secondary pancreatic beta-cell dysfunction. According to WHO criteria:
 - Fasting Plasma Glucose (FPG) ≥ 126 mg/dL (7.0 mmol/L)
 - HbA1c ≥ 6.5% (48 mmol/mol)
 - 2-hour Postprandial Glucose ≥ 200 mg/dL (11.1 mmol/L)
 
-**2. Root Causes & Risk Factors**
-Excess visceral adiposity (Asian BMI cutoff ≥ 23.0 kg/m²), consumption of refined carbohydrates (maida naan, sugary chai, white rice), physical inactivity, and family history.
+**2. Evidence-Based Treatment Overview**
+- First-line lifestyle changes alongside physician-prescribed therapies such as Metformin, SGLT2 inhibitors, or GLP-1 receptor agonists depending on kidney and cardiovascular profile.
+- Always consult a licensed physician or endocrinologist before adjusting doses.
 
-**3. WHO Evidence-Based Medical Treatment & Medicines**
-- **First-Line Pharmacotherapy:** Metformin (Glucophage) 500mg to 1000mg twice daily with meals to suppress hepatic gluconeogenesis and heighten cellular insulin sensitivity.
-- **Second-Line Addition (if HbA1c > 7.0%):** SGLT2 inhibitors (Empagliflozin/Dapagliflozin) for cardiorenal protection, or DPP-4 inhibitors (Sitagliptin/Vildagliptin), or GLP-1 receptor agonists.
-- *Strict Medical Warning:* Medication dosages must be titrated by an endocrinologist based on renal function (eGFR).
-
-**4. Dietary & Lifestyle Protocol (South Asian Cuisine)**
-- Replace refined wheat flour with stone-ground whole wheat, barley (jau) flour, or besan (gram flour).
-- Eliminate vanaspati trans-fats; cook with measured mustard oil or olive oil (< 3 tsp/day).
-- Practice meal sequencing: eat green salad & viscous soluble fiber (ispaghol husk) 10 minutes before rotis to blunt glucose spikes.
-- Perform a 15-minute brisk walk immediately following lunch and dinner (activates muscle GLUT-4 transporters).
-
-**5. Red Flag Emergency Warning**
-If experiencing severe dehydration, rapid deep breathing (Kussmaul breathing), fruity breath odor (Ketoacidosis), or blood glucose > 350 mg/dL with confusion, dial **Rescue 1122** or reach the Emergency Department of your nearest tertiary hospital immediately (AKUH, NICVD, Mayo, PIMS, LRH, or Civil Quetta).`;
+**3. Emergency Warning Signs**
+If experiencing severe dehydration, rapid breathing, fruity breath odor, or blood glucose > 350 mg/dL with confusion, seek emergency hospital care immediately (911 / 999 / 112 / 1122).`;
       } else if (qLower.includes('bp') || qLower.includes('blood pressure') || qLower.includes('hypertension')) {
-        answerText = `### WHO Clinical Guidance: Hypertension & Blood Pressure Control (بلڈ پریشر)
+        answerText = `### WHO Clinical Guidance: Hypertension & Blood Pressure
 
-**1. WHO Clinical Definition**
-According to WHO Guidelines for the Pharmacological Treatment of Hypertension in Adults:
-- Normal Blood Pressure: Systolic < 120 mmHg and Diastolic < 80 mmHg.
-- Stage 1 Hypertension: 130–139 / 80–89 mmHg.
-- Stage 2 Hypertension: ≥ 140 / 90 mmHg (requires immediate pharmacotherapy).
+**1. WHO Diagnostic Ranges**
+- Normal: < 120 / 80 mmHg
+- Stage 2 Hypertension: ≥ 140 / 90 mmHg (requires medical evaluation)
 
-**2. Pathophysiology & Root Causes**
-Endothelial stiffening, increased systemic vascular resistance, excessive dietary sodium intake (> 5g salt/day), chronic sympathetic nervous activation, and low potassium intake.
+**2. Lifestyle & DASH Guidance**
+- Restrict sodium below 2,000 mg/day, increase potassium-rich leafy greens, and aim for 150+ minutes of moderate activity weekly.
 
-**3. WHO Evidence-Based Medical Treatment**
-- **First-Line Antihypertensive Classes:**
-  1. ACE Inhibitors / ARBs (e.g. Enalapril 5-20mg, Losartan 50mg, or Telmisartan 40mg once daily).
-  2. Calcium Channel Blockers (e.g. Amlodipine 5-10mg daily for vasodilation).
-  3. Thiazide-like Diuretics (e.g. Indapamide 1.5mg or Hydrochlorothiazide 12.5mg).
-- Dual therapy is recommended by WHO when baseline BP is ≥ 20/10 mmHg above target.
-
-**4. Dietary & Lifestyle Protocol (DASH Protocol)**
-- Restrict sodium to under 2,000 mg/day (less than 1 level teaspoon of salt across all cooked dishes).
-- Avoid pickles (achaar), papad, salted bakery biscuits, and processed snacks.
-- Consume dietary nitrate vasodilators: fresh beetroot, spinach (palak), pomegranate, and garlic.
-- Maintain 150–300 minutes of moderate aerobic activity weekly as certified by WHO.
-
-**5. Red Flag Symptoms & Emergency Action**
-Blood pressure ≥ 180/120 mmHg with severe occipital headache, blurred vision, chest tightness, or facial numbness represents a Hypertensive Emergency. Call **Rescue 1122** or head immediately to your nearest emergency room (NICVD Karachi, PIC Lahore, RIC Rawalpindi, or Lady Reading Hospital).`;
+**3. Emergency Warning Signs**
+BP ≥ 180/120 mmHg with severe headache, blurred vision, or chest pain is a medical emergency—call local emergency services immediately.`;
       } else {
-        answerText = `### WHO Clinical Medical Guidance: ${query}
+        answerText = `### WHO & International Clinical Guidance: ${query}
 
-**1. WHO Clinical Assessment & Overview**
-The World Health Organization (WHO) emphasizes a systematic diagnostic evaluation. Please record baseline clinical vitals:
-- Resting Blood Pressure (Target: < 120/80 mmHg)
-- Fasting Blood Sugar (Target: 70–99 mg/dL)
-- Pulse & Body Temperature
+**1. Baseline Assessment**
+Please record resting Blood Pressure, Blood Glucose, pulse, and temperature, and share them with a licensed healthcare professional.
 
-**2. Evidence-Based Clinical Management**
-- Ensure balanced physiological hydration (2.5 to 3 Liters of clean boiled/filtered water daily).
-- Maintain all prescribed clinical therapies without abrupt cessation.
-- Avoid unverified self-medication with nephrotoxic NSAIDs (such as Brufen/Diclofenac) without gastroprotection.
+**2. Safe General Care**
+Stay well hydrated, follow prescribed therapies consistently, and avoid unverified self-medication.
 
-**3. South Asian Dietary Alignment**
-- Emphasize fiber-dense whole foods (pulses, lentils, seasonal vegetables, seeds).
-- Restrict saturated and industrial trans fats found in commercial ghee and fried street foods.
-- Incorporate daily stress-reduction practices (diaphragmatic breathing and 7-8 hours of restorative sleep).
-
-**4. Pakistan Nationwide Emergency Network**
-For acute deterioration, breathing distress, sudden neurological deficits, or unrelenting chest pain:
-- Dial **National Rescue 1122** (Ambulance & Paramedic triage)
-- Reach premier tertiary facilities: AKUH or NICVD in Karachi, Mayo or Shaukat Khanum in Lahore, PIMS in Islamabad, LRH in Peshawar, Nishtar in Multan, or Bolan Medical Complex in Quetta.`;
+**3. Emergency Warning Signs**
+For chest pain, severe shortness of breath, sudden weakness, or acute deterioration, contact your local emergency hotline (911, 999, 112, 1122, 000, or 119) immediately.`;
       }
     }
 
@@ -239,11 +301,11 @@ For acute deterioration, breathing distress, sudden neurological deficits, or un
       success: true,
       answer: answerText || 'Unable to generate medical guidance.'
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('AI Medical Consult Error:', error);
     res.status(500).json({
       success: false,
-      message: error?.message || 'Error processing medical consultation'
+      message: 'Error processing medical consultation. Please try again shortly.'
     });
   }
 });
@@ -254,26 +316,30 @@ app.get('/api/diseases', (req: Request, res: Response) => {
   let results = [...DISEASES_DATA];
 
   if (category && typeof category === 'string' && category !== 'All') {
-    results = results.filter(d => d.category.toLowerCase() === (category as string).toLowerCase());
+    const cat = sanitizePlainText(category, 60).toLowerCase();
+    results = results.filter(d => d.category.toLowerCase() === cat);
   }
 
   if (q && typeof q === 'string') {
-    const term = q.toLowerCase();
-    results = results.filter(d => 
-      d.name.toLowerCase().includes(term) ||
-      (d.scientificName && d.scientificName.toLowerCase().includes(term)) ||
-      d.definition.toLowerCase().includes(term) ||
-      d.causes.some(c => c.toLowerCase().includes(term)) ||
-      d.symptoms.early.some(s => s.toLowerCase().includes(term)) ||
-      d.symptoms.acute.some(s => s.toLowerCase().includes(term))
-    );
+    const term = sanitizePlainText(q, 100).toLowerCase();
+    if (term) {
+      results = results.filter(d =>
+        d.name.toLowerCase().includes(term) ||
+        (d.scientificName && d.scientificName.toLowerCase().includes(term)) ||
+        d.definition.toLowerCase().includes(term) ||
+        d.causes.some(c => c.toLowerCase().includes(term)) ||
+        d.symptoms.early.some(s => s.toLowerCase().includes(term)) ||
+        d.symptoms.acute.some(s => s.toLowerCase().includes(term))
+      );
+    }
   }
 
   res.json({ success: true, count: results.length, data: results });
 });
 
 app.get('/api/diseases/:id', (req: Request, res: Response) => {
-  const disease = DISEASES_DATA.find(d => d.id === req.params.id);
+  const safeId = sanitizePlainText(req.params.id, 80);
+  const disease = DISEASES_DATA.find(d => d.id === safeId);
   if (!disease) {
     return res.status(404).json({ success: false, message: 'Disease not found' });
   }
@@ -286,7 +352,8 @@ app.get('/api/nutrition-plans', (_req: Request, res: Response) => {
 });
 
 app.get('/api/nutrition-plans/:id', (req: Request, res: Response) => {
-  const plan = NUTRITION_PLANS.find(p => p.id === req.params.id);
+  const safeId = sanitizePlainText(req.params.id, 80);
+  const plan = NUTRITION_PLANS.find(p => p.id === safeId);
   if (!plan) {
     return res.status(404).json({ success: false, message: 'Nutrition plan not found' });
   }
@@ -298,60 +365,123 @@ app.get('/api/articles', (_req: Request, res: Response) => {
   res.json({ success: true, count: ARTICLES_DATA.length, data: ARTICLES_DATA });
 });
 
-// API: Health Metrics Tracking (File-backed persistence)
+// API: Health Metrics Tracking (File-backed persistence with strict validation)
 app.get('/api/metrics', (_req: Request, res: Response) => {
   res.json({ success: true, count: userMetricsStore.length, data: userMetricsStore });
 });
 
-app.post('/api/metrics', (req: Request, res: Response) => {
-  const { date, weightKg, systolicBp, diastolicBp, fastingGlucose, postMealGlucose, restingHeartRate, waterIntakeLiters, stepsCount, notes } = req.body;
-  
-  if (!weightKg || !systolicBp || !diastolicBp || !fastingGlucose) {
-    return res.status(400).json({ success: false, message: 'Missing required vital metrics.' });
+app.post('/api/metrics', metricsWriteLimiter, (req: Request, res: Response) => {
+  const body = req.body || {};
+  const weightKg = Number(body.weightKg);
+  const systolicBp = Number(body.systolicBp);
+  const diastolicBp = Number(body.diastolicBp);
+  const fastingGlucose = Number(body.fastingGlucose);
+
+  if (
+    !Number.isFinite(weightKg) || weightKg < 20 || weightKg > 350 ||
+    !Number.isFinite(systolicBp) || systolicBp < 50 || systolicBp > 280 ||
+    !Number.isFinite(diastolicBp) || diastolicBp < 30 || diastolicBp > 180 ||
+    !Number.isFinite(fastingGlucose) || fastingGlucose < 20 || fastingGlucose > 800
+  ) {
+    return res.status(400).json({ success: false, message: 'Vital metrics must be valid physiological numbers.' });
   }
 
-  const todayStr = typeof date === 'string' && date.trim() ? date : new Date().toISOString().split('T')[0];
+  const rawDate = typeof body.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.date.trim())
+    ? body.date.trim()
+    : new Date().toISOString().split('T')[0];
+
+  const postMealVal = body.postMealGlucose !== undefined && body.postMealGlucose !== '' ? Number(body.postMealGlucose) : undefined;
+  const hrVal = body.restingHeartRate !== undefined ? Number(body.restingHeartRate) : 72;
+  const waterVal = body.waterIntakeLiters !== undefined ? Number(body.waterIntakeLiters) : 2.5;
+  const stepsVal = body.stepsCount !== undefined ? Number(body.stepsCount) : 6000;
+  const safeNotes = sanitizePlainText(body.notes, 500);
+
   const newEntry = {
     id: `m-${Date.now()}`,
-    date: todayStr,
-    weightKg: Number(weightKg),
-    systolicBp: Number(systolicBp),
-    diastolicBp: Number(diastolicBp),
-    fastingGlucose: Number(fastingGlucose),
-    postMealGlucose: postMealGlucose ? Number(postMealGlucose) : undefined,
-    restingHeartRate: restingHeartRate ? Number(restingHeartRate) : 72,
-    waterIntakeLiters: waterIntakeLiters ? Number(waterIntakeLiters) : 2.5,
-    stepsCount: stepsCount ? Number(stepsCount) : 6000,
-    notes: notes || undefined
+    date: rawDate,
+    weightKg,
+    systolicBp,
+    diastolicBp,
+    fastingGlucose,
+    postMealGlucose: postMealVal !== undefined && Number.isFinite(postMealVal) && postMealVal >= 20 && postMealVal <= 900 ? postMealVal : undefined,
+    restingHeartRate: Number.isFinite(hrVal) && hrVal >= 30 && hrVal <= 220 ? hrVal : 72,
+    waterIntakeLiters: Number.isFinite(waterVal) && waterVal >= 0 && waterVal <= 15 ? waterVal : 2.5,
+    stepsCount: Number.isFinite(stepsVal) && stepsVal >= 0 && stepsVal <= 100000 ? stepsVal : 6000,
+    notes: safeNotes || undefined
   };
 
   userMetricsStore.push(newEntry);
+  if (userMetricsStore.length > 500) {
+    userMetricsStore = userMetricsStore.slice(-500);
+  }
   saveMetricsStore(userMetricsStore);
   res.status(201).json({ success: true, message: 'Metric recorded successfully', data: newEntry });
 });
 
-// SEO: Dynamic Robots.txt
-app.get('/robots.txt', (_req: Request, res: Response) => {
-  const host = process.env.APP_URL || 'https://ais-dev-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app';
+// SEO: Dynamic Robots.txt matching live host
+app.get('/robots.txt', (req: Request, res: Response) => {
+  const host = getSafeBaseUrl(req);
   const robotsTxt = `User-agent: *
 Allow: /
 Disallow: /api/
 
-# CareHub Pakistan Sitemap
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+
+# CareHub Global Sitemap
 Sitemap: ${host}/sitemap.xml
 `;
-  res.header('Content-Type', 'text/plain');
+  res.header('Content-Type', 'text/plain; charset=utf-8');
   res.send(robotsTxt);
 });
 
-// SEO: Dynamic Sitemap.xml
-app.get('/sitemap.xml', (_req: Request, res: Response) => {
-  const host = process.env.APP_URL || 'https://ais-dev-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app';
+// SEO: Dynamic Sitemap.xml using clean GSC-indexable paths
+app.get('/sitemap.xml', (req: Request, res: Response) => {
+  const host = getSafeBaseUrl(req);
   const now = new Date().toISOString().split('T')[0];
+
+  const staticPaths = [
+    { path: '/', freq: 'daily', priority: '1.0' },
+    { path: '/hospitals', freq: 'weekly', priority: '0.95' },
+    { path: '/ai-consult', freq: 'daily', priority: '0.9' },
+    { path: '/dashboard', freq: 'daily', priority: '0.9' },
+    { path: '/tools', freq: 'weekly', priority: '0.9' },
+    { path: '/first-aid', freq: 'weekly', priority: '0.9' },
+    { path: '/diseases', freq: 'weekly', priority: '0.9' },
+    { path: '/nutrition', freq: 'weekly', priority: '0.85' },
+    { path: '/exercises', freq: 'weekly', priority: '0.85' },
+    { path: '/articles', freq: 'weekly', priority: '0.85' },
+    { path: '/happiness', freq: 'weekly', priority: '0.8' },
+    { path: '/stress', freq: 'weekly', priority: '0.8' },
+    { path: '/faq', freq: 'monthly', priority: '0.7' },
+    { path: '/terms', freq: 'monthly', priority: '0.5' },
+    { path: '/privacy', freq: 'monthly', priority: '0.5' }
+  ];
+
+  const staticXml = staticPaths.map(p => `
+  <url>
+    <loc>${host}${p.path}</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>${p.freq}</changefreq>
+    <priority>${p.priority}</priority>
+  </url>`).join('');
+
+  const disorderUrls = PSYCHOLOGICAL_DISORDERS_DATA.map(d => `
+  <url>
+    <loc>${host}/disorders/${d.id}</loc>
+    <lastmod>${now}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>`).join('');
 
   const diseaseUrls = DISEASES_DATA.map(d => `
   <url>
-    <loc>${host}/#diseases-${d.id}</loc>
+    <loc>${host}/diseases/${d.id}</loc>
     <lastmod>${now}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -359,107 +489,17 @@ app.get('/sitemap.xml', (_req: Request, res: Response) => {
 
   const articleUrls = ARTICLES_DATA.map(a => `
   <url>
-    <loc>${host}/#articles-${a.slug}</loc>
+    <loc>${host}/articles/${a.slug}</loc>
     <lastmod>${now}</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <priority>0.75</priority>
   </url>`).join('');
 
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${host}/</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>${host}/#first-aid</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#dashboard</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#ai-consult</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#tools</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#hospitals</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#nutrition</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${host}/#exercises</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${host}/#diseases</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>${host}/#articles</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${host}/#happiness</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${host}/#stress</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>${host}/#faq</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>${host}/#terms</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>${host}/#privacy</loc>
-    <lastmod>${now}</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.3</priority>
-  </url>${diseaseUrls}${articleUrls}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${staticXml}${disorderUrls}${diseaseUrls}${articleUrls}
 </urlset>`;
 
-  res.header('Content-Type', 'application/xml');
+  res.header('Content-Type', 'application/xml; charset=utf-8');
   res.send(sitemapXml);
 });
 
@@ -483,7 +523,7 @@ async function startServer() {
   }
 
   app.listen(PORT, () => {
-    console.log(`CareHub Pakistan WHO Health Server running on port ${PORT} [${isProduction ? 'Production' : 'Development'}]`);
+    console.log(`CareHub Global WHO Health Server running on port ${PORT} [${isProduction ? 'Production' : 'Development'}]`);
   });
 }
 

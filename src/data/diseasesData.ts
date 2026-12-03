@@ -84,7 +84,7 @@ export const DISEASES_DATA: Disease[] = [
       'Prioritize 7-8 hours of sound restorative sleep to optimize nocturnal insulin sensitivity',
       'Inspect feet daily under bright light for blistered skin, calluses, or cuts'
     ],
-    karachiContext: 'South Asian populations in Karachi face up to 3x higher genetic vulnerability to early-onset beta-cell exhaustion and central visceral adiposity. Regular screening after age 25 is strongly urged.'
+    karachiContext: 'Individuals with higher genetic or South Asian metabolic vulnerability face up to 3x earlier beta-cell exhaustion and central visceral adiposity. Regular screening after age 25 is strongly urged worldwide.'
   },
   {
     id: 'hypertension',
@@ -269,7 +269,7 @@ export const DISEASES_DATA: Disease[] = [
     definition: 'A mosquito-borne viral disease caused by any of four related dengue viruses transmitted by female Aedes aegypti and Aedes albopictus mosquitoes, capable of evolving into life-threatening plasma leakage, severe thrombocytopenia, and shock.',
     causes: [
       'Bite of infected day-biting female Aedes aegypti mosquito',
-      'Stagnant urban freshwater containers (uncovered water tanks, discarded tires, plant saucers common in Karachi monsoon)',
+      'Stagnant urban freshwater containers (uncovered water tanks, discarded tires, plant saucers during rainy seasons)',
       'Secondary infection with a heterologous viral serotype triggering antibody-dependent enhancement (ADE)'
     ],
     symptoms: {
@@ -315,7 +315,7 @@ export const DISEASES_DATA: Disease[] = [
       avoid: ['Dark-colored foods (red gelatin, cola) that can mimic melena in vomitus', 'Oily, spicy, hard foods that irritate gastric mucosa', 'Unpasteurized street juices']
     },
     lifestyleGuidance: ['Absolute physical bed rest during the febrile and critical phases', 'Track hourly urine output: must remain > 0.5 mL/kg/hour'],
-    karachiContext: 'Karachi undergoes major annual dengue surges post-monsoon (August through November). All major tertiary hospitals (AKUH, Civil, Indus) run designated Dengue Triage Wards.'
+    karachiContext: 'Tropical and subtropical urban centers undergo major seasonal dengue surges during warm rainy months. Major tertiary hospitals worldwide run designated infectious fever triage protocols.'
   },
   {
     id: 'malaria',
@@ -392,10 +392,10 @@ export const DISEASES_DATA: Disease[] = [
     treatment: {
       medical: [
         'Blood culture (gold standard in week 1) and bone marrow culture',
-        'Widal test has limited specificity in endemic Karachi regions and should be interpreted with caution'
+        'Widal test has limited specificity in endemic regions and should be interpreted with caution'
       ],
       medications: [
-        'For Extensively Drug-Resistant (XDR) Typhoid (endemic in Karachi): Azithromycin or IV Meropenem',
+        'For Extensively Drug-Resistant (XDR) Typhoid in endemic areas: Azithromycin or IV Meropenem',
         'Ceftriaxone (for non-XDR ceftriaxone-sensitive strains)',
         'Antipyretics and IV hydration'
       ],
@@ -507,7 +507,7 @@ export const DISEASES_DATA: Disease[] = [
       curabilityDetails: 'Asthma and COPD are chronic conditions that cannot be cured, but with appropriate low-dose inhaled corticosteroid therapy, the vast majority of asthmatics lead completely symptom-free lives with normal lung function and zero hospitalizations.',
       prevention: [
         'Use an air-purifier with true HEPA filtration in bedrooms',
-        'Wear an N95 respirator mask when commuting in congested Karachi city traffic',
+        'Wear an N95 respirator mask when commuting in high-pollution or congested city traffic',
         'Receive annual influenza and pneumococcal conjugate vaccines'
       ]
     },

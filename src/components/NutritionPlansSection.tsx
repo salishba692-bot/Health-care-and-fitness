@@ -124,7 +124,7 @@ export const NutritionPlansSection: React.FC<NutritionPlansSectionProps> = ({
               {isUrdu ? 'طبی غذائی رہنمائی (کلینیکل نیوٹریشن)' : 'Healthy Eating Guides'}
             </span>
             <span className="text-xs text-[#78615A] font-medium">
-              {isUrdu ? 'پاکستانی گھریلو کھانوں کے مطابق' : 'Made for Pakistani Home Kitchens'}
+              {isUrdu ? 'صحت مند گھریلو کھانوں کے مطابق' : 'Made for Everyday Home Kitchens'}
             </span>
           </div>
           <h1 className="text-3xl font-serif font-bold text-[#4A121A] mt-1.5">
@@ -132,8 +132,8 @@ export const NutritionPlansSection: React.FC<NutritionPlansSectionProps> = ({
           </h1>
           <p className="text-sm text-[#6E5A54] mt-1 max-w-2xl">
             {isUrdu
-              ? 'شوگر (ذیابیطس) کو کنٹرول کرنے، ہائی بلڈ پریشر کے لیے نمک کم کرنے (DASH) اور کولیسٹرول گھٹانے کے لیے ڈاکٹروں کے تجویز کردہ پاکستانی غذائی پلان۔'
-              : 'Doctor-approved Pakistani meal plans made to keep blood sugar steady, lower high blood pressure with less salt, and reduce high cholesterol.'}
+              ? 'شوگر (ذیابیطس) کو کنٹرول کرنے، ہائی بلڈ پریشر کے لیے نمک کم کرنے (DASH) اور کولیسٹرول گھٹانے کے لیے ڈاکٹروں کے تجویز کردہ متوازن غذائی پلان۔'
+              : 'Doctor-approved balanced meal plans made to keep blood sugar steady, lower high blood pressure with less salt, and reduce high cholesterol.'}
           </p>
         </div>
 
@@ -236,8 +236,8 @@ export const NutritionPlansSection: React.FC<NutritionPlansSectionProps> = ({
 
             <p className="text-[11px] text-[#78615A] italic">
               {isUrdu
-                ? 'جنوبی ایشیائی انسولین اور دل و شریانوں کی حفاظت کے مطابق ترتیب دیا گیا۔'
-                : 'Balanced especially for Pakistani eating habits, healthy sugar control, and heart care.'}
+                ? 'عالمی ادارہ صحت (WHO) کے انسولین، بلڈ شوگر اور دل و شریانوں کی حفاظت کے معیارات کے مطابق ترتیب دیا گیا۔'
+                : 'Balanced to WHO standards for healthy blood sugar control, blood pressure management, and heart care.'}
             </p>
           </div>
         </div>

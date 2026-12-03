@@ -1,30 +1,44 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  MapPin, 
-  PhoneCall, 
-  Search, 
-  ExternalLink, 
-  Star, 
-  Bed, 
-  Clock, 
-  ShieldCheck, 
-  CheckCircle2, 
+import {
+  MapPin,
+  PhoneCall,
+  Search,
+  ExternalLink,
+  Star,
+  Bed,
+  Clock,
+  ShieldCheck,
+  CheckCircle2,
   Building2,
   X,
-  Compass
+  Compass,
+  Globe
 } from 'lucide-react';
 import { Hospital } from '../types';
-import { KARACHI_ZONES, PAKISTAN_CITIES } from '../data/hospitalsData';
+import { GLOBAL_COUNTRIES, KARACHI_ZONES } from '../data/hospitalsData';
 import { useLanguage } from '../context/LanguageContext';
-import { CITY_URDU, HOSPITAL_TYPE_URDU, SPECIALTY_URDU } from '../data/urduTranslations';
+import { CITY_URDU, COUNTRY_URDU, HOSPITAL_TYPE_URDU, SPECIALTY_URDU } from '../data/urduTranslations';
 
 interface KarachiHospitalsSectionProps {
   hospitals: Hospital[];
   selectedHospital: Hospital | null;
   onSelectHospital: (hospital: Hospital | null) => void;
   onOpenEmergencyModal: () => void;
+  initialCountry?: string;
   initialCity?: string;
   initialSpecialty?: string;
+}
+
+function getSafeExternalUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Fallback below
+  }
+  return 'https://maps.google.com/';
 }
 
 export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = ({
@@ -32,10 +46,12 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
   selectedHospital,
   onSelectHospital,
   onOpenEmergencyModal,
+  initialCountry = 'All',
   initialCity = 'All',
   initialSpecialty = 'All'
 }) => {
   const { isUrdu } = useLanguage();
+  const [selectedCountry, setSelectedCountry] = useState<string>(initialCountry);
   const [selectedCity, setSelectedCity] = useState<string>(initialCity);
   const [selectedZone, setSelectedZone] = useState<string>('All');
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>(initialSpecialty);
@@ -44,9 +60,10 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   useEffect(() => {
+    setSelectedCountry(initialCountry);
     setSelectedCity(initialCity);
     setSelectedZone('All');
-  }, [initialCity]);
+  }, [initialCountry, initialCity]);
 
   useEffect(() => {
     setSelectedSpecialty(initialSpecialty);
@@ -62,140 +79,224 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
     'Diabetology',
     'Neurology',
     'Orthopedics',
+    'Organ Transplant',
     'General Surgery'
   ];
 
+  const getCountryLabel = (country: string) => (isUrdu ? (COUNTRY_URDU[country] || country) : country);
   const getCityLabel = (city: string) => (isUrdu ? (CITY_URDU[city] || city) : city);
   const getTypeLabel = (type: string) => (isUrdu ? (HOSPITAL_TYPE_URDU[type] || type) : type);
   const getSpecialtyLabel = (spec: string) => (isUrdu ? (SPECIALTY_URDU[spec] || spec) : spec);
 
+  const availableCities = useMemo(() => {
+    const base = selectedCountry === 'All'
+      ? hospitals
+      : hospitals.filter((h) => h.country === selectedCountry);
+    const uniqueCities: string[] = [];
+    for (const h of base) {
+      if (!uniqueCities.includes(h.city)) {
+        uniqueCities.push(h.city);
+      }
+    }
+    return uniqueCities;
+  }, [hospitals, selectedCountry]);
+
   const filteredHospitals = useMemo(() => {
-    return hospitals.filter(h => {
-      // City filter
+    return hospitals.filter((h) => {
+      if (selectedCountry !== 'All' && h.country !== selectedCountry) return false;
       if (selectedCity !== 'All' && h.city !== selectedCity) return false;
 
-      // Zone filter (only if city is Karachi or All)
-      if (selectedCity === 'Karachi' || selectedCity === 'All') {
-        if (selectedZone !== 'All' && h.zone !== selectedZone) return false;
+      if (selectedCity === 'Karachi' && selectedZone !== 'All' && h.zone !== selectedZone) {
+        return false;
       }
-      
-      // Specialty filter
+
       if (selectedSpecialty !== 'All') {
-        const hasSpecialty = h.specialties.some(s => 
+        const hasSpecialty = h.specialties.some((s) =>
           s.toLowerCase().includes(selectedSpecialty.toLowerCase())
         );
         if (!hasSpecialty) return false;
       }
 
-      // Type filter
       if (selectedType !== 'All' && h.type !== selectedType) return false;
-
-      // Emergency filter
       if (emergencyOnly && !h.emergencyAvailable) return false;
 
-      // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const matches = 
+        const matches =
           h.name.toLowerCase().includes(q) ||
+          h.country.toLowerCase().includes(q) ||
           h.address.toLowerCase().includes(q) ||
           h.city.toLowerCase().includes(q) ||
           (h.zone && h.zone.toLowerCase().includes(q)) ||
-          h.specialties.some(s => s.toLowerCase().includes(q));
+          h.specialties.some((s) => s.toLowerCase().includes(q));
         if (!matches) return false;
       }
 
       return true;
     });
-  }, [hospitals, selectedCity, selectedZone, selectedSpecialty, selectedType, emergencyOnly, searchQuery]);
+  }, [hospitals, selectedCountry, selectedCity, selectedZone, selectedSpecialty, selectedType, emergencyOnly, searchQuery]);
+
+  const resetAllFilters = () => {
+    setSelectedCountry('All');
+    setSelectedCity('All');
+    setSelectedZone('All');
+    setSelectedSpecialty('All');
+    setSelectedType('All');
+    setEmergencyOnly(false);
+    setSearchQuery('');
+  };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
-      
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-7 animate-in fade-in duration-200">
       {/* Header and Quick Emergency Action */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[#E8DDD2] pb-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#722F37]/10 text-[#722F37] text-xs font-bold uppercase tracking-wider">
-              {isUrdu ? 'پاکستان نیشنل ہسپتال ڈائریکٹری' : 'Pakistan Hospital Directory'}
+            <span className="text-[#722F37] text-xs font-bold uppercase tracking-wider">
+              {isUrdu ? 'انٹرنیشنل ہسپتال ڈائریکٹری' : 'Global Hospital Directory'}
             </span>
+            <span className="text-[#C8B2A4]" aria-hidden="true">·</span>
             <span className="text-xs text-[#78615A] font-medium">
-              {isUrdu ? 'WHO اور PMDC تصدیق شدہ' : 'Verified 24/7 Emergency Info'}
+              {isUrdu
+                ? `${GLOBAL_COUNTRIES.length} ممالک · ${hospitals.length} تصدیق شدہ ہسپتال`
+                : `${GLOBAL_COUNTRIES.length} Countries · ${hospitals.length} Verified Centers`}
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#4A121A] mt-1.5">
             {isUrdu
-              ? 'پاکستان کے 7 بڑے شہروں کے مستند اور بہترین ہسپتال'
-              : 'Top Hospitals Across 7 Major Cities of Pakistan'}
+              ? '11 عالمی ممالک اور ان کے بڑے شہروں کے بہترین ہسپتال'
+              : 'Leading Hospitals Across 11 Global Countries & Major Cities'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#6E5A54] mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#6E5A54] mt-1 max-w-3xl">
             {isUrdu
-              ? 'کراچی، لاہور، اسلام آباد و راولپنڈی، فیصل آباد، پشاور، ملتان اور کوئٹہ کے سرکاری، فلاحی (مفت) اور نجی 24/7 ایمرجنسی و ٹراما سینٹرز تک براہِ راست رسائی۔'
-              : 'Find trusted public, free charity, and private hospitals with 24/7 emergency care across Karachi, Lahore, Islamabad & Rawalpindi, Faisalabad, Peshawar, Multan, and Quetta.'}
+              ? 'شمالی امریکہ، یورپ، مشرقِ وسطیٰ اور ایشیا پیسیفک کے 11 عالمی ممالک کے 24/7 ایمرجنسی، فلاحی اور خصوصی علاج کے مراکز۔'
+              : 'Explore 50 internationally acclaimed medical centers across North America, Europe, the Middle East, and Asia-Pacific.'}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={onOpenEmergencyModal}
-          className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#892A3A] to-[#58111A] text-white font-semibold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all cursor-pointer self-start md:self-auto"
+          className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#892A3A] to-[#58111A] text-white font-semibold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all cursor-pointer self-start md:self-auto shrink-0"
         >
-          <PhoneCall className="w-4 h-4 text-amber-200 animate-pulse" />
-          <span>{isUrdu ? 'پاکستان 24/7 ایمرجنسی اور 1122 ایمبولینس' : 'Pakistan 24/7 ER & Ambulance 1122'}</span>
+          <PhoneCall className="w-4 h-4 text-amber-200" />
+          <span>{isUrdu ? 'عالمی 24/7 ایمرجنسی نمبرز' : 'Global 24/7 ER Numbers'}</span>
         </button>
       </div>
 
-      {/* 7 Major Cities of Pakistan Horizontal Scroller */}
+      {/* Step 1: 11 Global Countries Horizontal Selector */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-bold text-[#5F4B44] px-1">
           <span className="flex items-center gap-1.5 uppercase tracking-wider">
-            <Compass className="w-3.5 h-3.5 text-[#722F37]" />
-            {isUrdu ? 'پاکستان کا شہر منتخب کریں (7 بڑے مراکز):' : 'Select Pakistan City (7 Major Hubs):'}
+            <Globe className="w-3.5 h-3.5 text-[#722F37]" />
+            {isUrdu
+              ? `عالمی ممالک منتخب کریں (${GLOBAL_COUNTRIES.length} ممالک):`
+              : `Global Countries (${GLOBAL_COUNTRIES.length}):`}
           </span>
           <span className="text-[#8C766F] font-normal hidden sm:inline">
-            {isUrdu ? 'فلٹر کرنے کے لیے شہر پر کلک کریں' : 'Click city to filter'}
+            {isUrdu ? 'مطلوبہ ملک کے ہسپتال اور شہر دیکھیں' : 'Filter global cities & emergency numbers'}
           </span>
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
           <button
+            type="button"
             onClick={() => {
+              setSelectedCountry('All');
               setSelectedCity('All');
               setSelectedZone('All');
             }}
             className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              selectedCity === 'All'
+              selectedCountry === 'All'
                 ? 'bg-[#722F37] text-white shadow-xs'
                 : 'bg-white text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#FAF7F2]'
             }`}
           >
-            {isUrdu ? `پورا پاکستان (${hospitals.length})` : `All Pakistan (${hospitals.length})`}
+            {isUrdu ? `تمام ممالک (${hospitals.length})` : `All Countries (${hospitals.length})`}
           </button>
 
-          {PAKISTAN_CITIES.map((city) => {
-            const count = hospitals.filter(h => h.city === city).length;
-            const isSelected = selectedCity === city;
+          {GLOBAL_COUNTRIES.map((countryObj) => {
+            const count = hospitals.filter((h) => h.country === countryObj.name).length;
+            const isSelected = selectedCountry === countryObj.name;
             return (
               <button
-                key={city}
+                type="button"
+                key={countryObj.name}
                 onClick={() => {
-                  setSelectedCity(city);
+                  setSelectedCountry(countryObj.name);
+                  setSelectedCity('All');
                   setSelectedZone('All');
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSelected
                     ? 'bg-[#722F37] text-white shadow-xs'
                     : 'bg-white text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#FAF7F2]'
                 }`}
               >
-                📍 {getCityLabel(city)} ({count})
+                <span>{countryObj.flag}</span>
+                <span>{getCountryLabel(countryObj.name)}</span>
+                <span className={isSelected ? 'text-amber-200' : 'text-[#8C766F]'}>({count})</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* If Karachi is selected or All, show Karachi Sub-Divisions */}
-      {(selectedCity === 'Karachi' || selectedCity === 'All') && (
+      {/* Step 2: Global Cities Filter */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-bold text-[#5F4B44] px-1">
+          <span className="flex items-center gap-1.5 uppercase tracking-wider">
+            <Compass className="w-3.5 h-3.5 text-[#722F37]" />
+            {isUrdu
+              ? `عالمی شہر (${availableCities.length}):`
+              : `Global Cities (${availableCities.length}):`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCity('All');
+              setSelectedZone('All');
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              selectedCity === 'All'
+                ? 'bg-[#4A121A] text-white shadow-xs'
+                : 'bg-white text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#FAF7F2]'
+            }`}
+          >
+            {isUrdu ? 'تمام شہر' : 'All Cities'}
+          </button>
+
+          {availableCities.map((city) => {
+            const count = hospitals.filter(
+              (h) => (selectedCountry === 'All' || h.country === selectedCountry) && h.city === city
+            ).length;
+            const isSelected = selectedCity === city;
+            return (
+              <button
+                type="button"
+                key={city}
+                onClick={() => {
+                  setSelectedCity(city);
+                  setSelectedZone('All');
+                }}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#4A121A] text-white shadow-xs'
+                    : 'bg-white text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#FAF7F2]'
+                }`}
+              >
+                {getCityLabel(city)} ({count})
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* If Karachi is selected, show Karachi 7 Urban Sub-Divisions */}
+      {selectedCity === 'Karachi' && (
         <div className="p-3 bg-[#FAF0E6]/60 rounded-2xl border border-[#E4D7CC] space-y-1.5">
           <div className="text-[11px] font-bold text-[#722F37] uppercase tracking-wider flex items-center gap-1">
             <MapPin className="w-3 h-3 text-[#722F37]" />
@@ -203,6 +304,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             <button
+              type="button"
               onClick={() => setSelectedZone('All')}
               className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer ${
                 selectedZone === 'All'
@@ -216,6 +318,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               const isSelected = selectedZone === zone;
               return (
                 <button
+                  type="button"
                   key={zone}
                   onClick={() => setSelectedZone(zone)}
                   className={`px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer ${
@@ -232,10 +335,9 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
         </div>
       )}
 
-      {/* Filter and Search Bar Controls */}
+      {/* Search & Specialty Filter Bar Controls */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E0D2C7] shadow-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
-          
           {/* Search Input */}
           <div className="lg:col-span-5 relative">
             <Search className="w-4 h-4 text-[#8C766F] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -245,15 +347,17 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 isUrdu
-                  ? 'ہسپتال کا نام، شعبہ یا شہر تلاش کریں...'
-                  : 'Search by hospital name, doctor specialty, or city...'
+                  ? 'ہسپتال، ملک، شہر یا شعبہ تلاش کریں (مثلاً Mayo Clinic, London, Tokyo)...'
+                  : 'Search hospital, country, city, or specialty (e.g. London, Mayo, Tokyo)...'
               }
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs sm:text-sm text-[#4A121A] placeholder:text-[#9B8881] focus:outline-hidden focus:ring-1 focus:ring-[#722F37] focus:bg-white"
+              className="w-full pl-10 pr-8 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs sm:text-sm text-[#4A121A] placeholder:text-[#9B8881] focus:outline-hidden focus:ring-1 focus:ring-[#722F37] focus:bg-white"
             />
             {searchQuery && (
-              <button 
+              <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C766F] hover:text-[#4A121A]"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C766F] hover:text-[#4A121A] cursor-pointer"
+                aria-label="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -269,13 +373,13 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs font-medium text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
             >
               <option value="All">{getSpecialtyLabel('All')}</option>
-              {specialtiesList.slice(1).map(s => (
+              {specialtiesList.slice(1).map((s) => (
                 <option key={s} value={s}>{getSpecialtyLabel(s)}</option>
               ))}
             </select>
           </div>
 
-          {/* Type Dropdown (Private / Public / Charity) */}
+          {/* Type Dropdown */}
           <div className="lg:col-span-2">
             <select
               value={selectedType}
@@ -308,25 +412,19 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
         </div>
 
         {/* Results Count & Reset Filter */}
-        <div className="flex items-center justify-between pt-2 border-t border-[#F0E6DD] text-xs text-[#78615A]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F0E6DD] text-xs text-[#78615A]">
           <span>
             {isUrdu ? (
-              <>پاکستان بھر میں <strong className="text-[#4A121A]">{filteredHospitals.length}</strong> ہسپتال دستیاب ہیں</>
+              <>دستیاب عالمی و قومی ہسپتال: <strong className="text-[#4A121A]">{filteredHospitals.length}</strong></>
             ) : (
-              <>Showing <strong className="text-[#4A121A]">{filteredHospitals.length}</strong> hospitals matching criteria across Pakistan</>
+              <>Showing <strong className="text-[#4A121A]">{filteredHospitals.length}</strong> verified hospitals worldwide</>
             )}
           </span>
-          {(selectedCity !== 'All' || selectedZone !== 'All' || selectedSpecialty !== 'All' || selectedType !== 'All' || emergencyOnly || searchQuery) && (
+          {(selectedCountry !== 'All' || selectedCity !== 'All' || selectedZone !== 'All' || selectedSpecialty !== 'All' || selectedType !== 'All' || emergencyOnly || searchQuery) && (
             <button
-              onClick={() => {
-                setSelectedCity('All');
-                setSelectedZone('All');
-                setSelectedSpecialty('All');
-                setSelectedType('All');
-                setEmergencyOnly(false);
-                setSearchQuery('');
-              }}
-              className="text-[#722F37] font-semibold hover:underline"
+              type="button"
+              onClick={resetAllFilters}
+              className="text-[#722F37] font-semibold hover:underline cursor-pointer"
             >
               {isUrdu ? 'تمام فلٹرز صاف کریں' : 'Reset all filters'}
             </button>
@@ -337,49 +435,46 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
       {/* Hospitals Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredHospitals.map((hospital) => {
+          const countryMeta = GLOBAL_COUNTRIES.find((c) => c.name === hospital.country);
           return (
             <div
               key={hospital.id}
-              className="bg-white rounded-3xl p-5 border border-[#E0D2C7] shadow-xs hover:shadow-md hover:border-[#722F37] transition-all flex flex-col justify-between group"
+              className="bg-white rounded-3xl p-5 border border-[#E0D2C7] shadow-xs hover:shadow-md hover:border-[#722F37] transition-all flex flex-col justify-between group min-w-0"
             >
-              <div className="space-y-3">
-                {/* City & Type Badges */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF0E6] text-[#722F37] border border-[#DFCFC2] truncate">
-                      📍 {getCityLabel(hospital.city)}
-                    </span>
-                    {hospital.zone && (
-                      <span className="text-[10px] text-[#78615A] bg-[#F5EFEB] px-2 py-0.5 rounded-full border border-[#E8DDD2]">
-                        {hospital.zone.split('&')[0]}
-                      </span>
-                    )}
+              <div className="space-y-3 min-w-0">
+                {/* Quiet Unboxed Country · City & Facility Type */}
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-[11px] font-bold text-[#722F37] flex items-center gap-1.5 min-w-0 truncate">
+                    <span>{countryMeta?.flag || '🏥'}</span>
+                    <span className="truncate">{getCityLabel(hospital.city)}, {getCountryLabel(hospital.country)}</span>
                   </div>
-                  <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
-                    hospital.type === 'Trust / Charity' 
-                      ? 'bg-emerald-100 text-emerald-800' 
-                      : hospital.type === 'Public / Semi-Govt'
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-[#EDE4DC] text-[#5A453F]'
-                  }`}>
+                  <span className="text-[11px] font-semibold text-[#5F4B44] shrink-0">
                     {getTypeLabel(hospital.type)}
                   </span>
                 </div>
 
                 {/* Hospital Name & Rating */}
                 <div>
-                  <h3 className="font-serif text-lg font-bold text-[#4A121A] group-hover:text-[#722F37] transition-colors line-clamp-1">
+                  <h3 className="font-serif text-lg font-bold text-[#4A121A] group-hover:text-[#722F37] transition-colors line-clamp-2">
                     {hospital.name}
                   </h3>
-                  <div className="flex items-center gap-2 mt-1 text-xs text-[#78615A]">
+                  <div className="flex items-center gap-2 mt-1 text-xs text-[#78615A] flex-wrap">
                     <div className="flex items-center text-amber-700 font-semibold">
                       <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500 mr-1" />
                       <span>{hospital.rating}</span>
                     </div>
-                    <span>•</span>
+                    <span>·</span>
                     <span>
-                      {hospital.reviewsCount} {isUrdu ? 'تصدیق شدہ مریضوں کے تبصرے' : 'verified patient reviews'}
+                      {hospital.reviewsCount} {isUrdu ? 'تبصرے' : 'reviews'}
                     </span>
+                    {hospital.nationalEmergencyCode && (
+                      <>
+                        <span>·</span>
+                        <span className="font-semibold text-rose-700">
+                          {isUrdu ? `ایمرجنسی ${hospital.nationalEmergencyCode}` : `ER ${hospital.nationalEmergencyCode}`}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
 
@@ -391,29 +486,19 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                 {/* Bed Capacity & OPD Timings */}
                 <div className="grid grid-cols-2 gap-2 text-[11px] text-[#78615A] bg-[#FAF7F2] p-2.5 rounded-xl border border-[#EDE3DA]">
                   <div className="flex items-center gap-1.5">
-                    <Bed className="w-3.5 h-3.5 text-[#722F37]" />
+                    <Bed className="w-3.5 h-3.5 text-[#722F37] shrink-0" />
                     <span>{hospital.bedCapacity} {isUrdu ? 'بستر' : 'Beds'}</span>
                   </div>
                   <div className="flex items-center gap-1.5 truncate">
-                    <Clock className="w-3.5 h-3.5 text-[#722F37]" />
+                    <Clock className="w-3.5 h-3.5 text-[#722F37] shrink-0" />
                     <span className="truncate">{hospital.opdTimings.split('(')[0]}</span>
                   </div>
                 </div>
 
-                {/* Specialties Tags */}
-                <div>
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {hospital.specialties.slice(0, 3).map((spec, i) => (
-                      <span key={i} className="text-[10px] bg-[#F5EFEB] text-[#5A453F] px-2 py-0.5 rounded-md font-medium">
-                        {spec}
-                      </span>
-                    ))}
-                    {hospital.specialties.length > 3 && (
-                      <span className="text-[10px] bg-[#FAF7F2] text-[#8C766F] px-1.5 py-0.5 rounded-md font-medium">
-                        +{hospital.specialties.length - 3} {isUrdu ? 'مزید' : 'more'}
-                      </span>
-                    )}
-                  </div>
+                {/* Specialties inline text */}
+                <div className="text-[11px] text-[#5A453F] font-medium truncate">
+                  {hospital.specialties.slice(0, 3).map((s) => getSpecialtyLabel(s)).join(' · ')}
+                  {hospital.specialties.length > 3 ? ` +${hospital.specialties.length - 3}` : ''}
                 </div>
               </div>
 
@@ -429,6 +514,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                 </a>
 
                 <button
+                  type="button"
                   onClick={() => onSelectHospital(hospital)}
                   className="flex-1 py-2 px-3 rounded-xl bg-[#722F37] text-white hover:bg-[#58111A] text-xs font-semibold shadow-xs transition-colors cursor-pointer text-center"
                 >
@@ -436,7 +522,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                 </button>
 
                 <a
-                  href={hospital.googleMapsUrl}
+                  href={getSafeExternalUrl(hospital.googleMapsUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-2 rounded-xl border border-[#D9C4B5] hover:bg-[#FAF7F2] text-[#722F37] transition-colors cursor-pointer"
@@ -459,18 +545,12 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
           </h3>
           <p className="text-xs text-[#78615A] max-w-md mx-auto">
             {isUrdu
-              ? 'شہر، طبی شعبہ یا زون کا فلٹر تبدیل کریں یا تمام ہسپتال دیکھنے کے لیے فلٹرز ری سیٹ کریں۔'
-              : 'Try resetting your city, specialty, or zone selection, or disable the 24/7 ER filter to explore all available centers.'}
+              ? 'ملک، شہر یا طبی شعبے کا فلٹر تبدیل کریں یا تمام ہسپتال دیکھنے کے لیے فلٹرز ری سیٹ کریں۔'
+              : 'Try resetting your country, city, or specialty selection to explore all 45+ international centers.'}
           </p>
           <button
-            onClick={() => {
-              setSelectedCity('All');
-              setSelectedZone('All');
-              setSelectedSpecialty('All');
-              setSelectedType('All');
-              setEmergencyOnly(false);
-              setSearchQuery('');
-            }}
+            type="button"
+            onClick={resetAllFilters}
             className="px-4 py-2 rounded-xl bg-[#722F37] text-white text-xs font-semibold cursor-pointer"
           >
             {isUrdu ? 'فلٹرز ری سیٹ کریں' : 'Reset Filters'}
@@ -480,33 +560,36 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
 
       {/* Hospital Details Modal */}
       {selectedHospital && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div 
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+          onClick={() => onSelectHospital(null)}
+        >
+          <div
             className="w-full max-w-2xl bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#D9C4B5] overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
             <div className="p-4 sm:p-6 bg-white border-b border-[#E8DDD2] flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FAF0E6] text-[#722F37]">
-                    📍 {getCityLabel(selectedHospital.city)} {selectedHospital.zone ? `• ${selectedHospital.zone}` : ''}
-                  </span>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {getTypeLabel(selectedHospital.type)}
-                  </span>
+                <div className="text-xs font-bold text-[#722F37] mb-1 flex items-center gap-2 flex-wrap">
+                  <span>{getCityLabel(selectedHospital.city)}, {getCountryLabel(selectedHospital.country)}</span>
+                  <span className="text-[#C8B2A4]" aria-hidden="true">·</span>
+                  <span>{getTypeLabel(selectedHospital.type)}</span>
                   {selectedHospital.emergencyAvailable && (
-                    <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
-                      {isUrdu ? '24/7 ایمرجنسی دستیاب' : '24/7 Emergency'}
-                    </span>
+                    <>
+                      <span className="text-[#C8B2A4]" aria-hidden="true">·</span>
+                      <span className="text-rose-700">{isUrdu ? '24/7 ایمرجنسی دستیاب' : '24/7 Emergency'}</span>
+                    </>
                   )}
                 </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#4A121A]">{selectedHospital.name}</h3>
                 <p className="text-xs text-[#78615A] mt-1">{selectedHospital.address}</p>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => onSelectHospital(null)}
                 className="p-2 text-[#78615A] hover:bg-[#F2EAE2] rounded-xl cursor-pointer shrink-0"
+                aria-label="Close hospital modal"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -514,7 +597,6 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
 
             {/* Modal Body */}
             <div className="p-4 sm:p-6 space-y-6 overflow-y-auto">
-              
               {/* Emergency Hotline Alert Box */}
               <div className="p-4 rounded-2xl bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -526,6 +608,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                   </span>
                   <p className="text-[11px] text-[#78615A]">
                     {isUrdu ? 'جنرل فون لائن:' : 'General phone:'} {selectedHospital.phone}
+                    {selectedHospital.nationalEmergencyCode ? ` · National ER: ${selectedHospital.nationalEmergencyCode}` : ''}
                   </p>
                 </div>
                 <a
@@ -541,13 +624,13 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="p-4 rounded-2xl bg-white border border-[#E0D2C7]">
                   <span className="text-xs text-[#78615A] block">
-                    {isUrdu ? 'او پی ڈی (OPD) مشورہ فیس' : 'OPD Doctor Fee'}
+                    {isUrdu ? 'فیس / انشورنس کی معلومات' : 'Fee & Coverage Range'}
                   </span>
                   <span className="text-base font-bold text-[#4A121A] mt-0.5 block">{selectedHospital.feeRange}</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-white border border-[#E0D2C7]">
                   <span className="text-xs text-[#78615A] block">
-                    {isUrdu ? 'بستروں کی گنجائش' : 'Hospital Beds'}
+                    {isUrdu ? 'بستروں کی گنجائش' : 'Hospital Capacity'}
                   </span>
                   <span className="text-base font-bold text-[#4A121A] mt-0.5 block">
                     {selectedHospital.bedCapacity} {isUrdu ? 'انڈور بستر' : 'Total Beds'}
@@ -563,7 +646,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                 <div className="flex flex-wrap gap-2">
                   {selectedHospital.specialties.map((spec, i) => (
                     <span key={i} className="text-xs bg-white text-[#4A121A] px-3 py-1.5 rounded-xl border border-[#D9C4B5] font-medium">
-                      ✓ {spec}
+                      ✓ {getSpecialtyLabel(spec)}
                     </span>
                   ))}
                 </div>
@@ -572,7 +655,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               {/* Facilities & Accreditations */}
               <div>
                 <h4 className="text-xs font-bold text-[#722F37] uppercase tracking-wider mb-2.5">
-                  {isUrdu ? 'جدید طبی سہولیات اور آلات' : 'Available Facilities'}
+                  {isUrdu ? 'جدید طبی سہولیات اور آلات' : 'Available Facilities & Accreditations'}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {selectedHospital.facilities.map((facility, i) => (
@@ -588,7 +671,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
               <div className="p-3.5 bg-white rounded-2xl border border-[#E0D2C7] text-xs text-[#6E5A54] flex items-center gap-2">
                 <Clock className="w-4 h-4 text-[#722F37] shrink-0" />
                 <span>
-                  <strong>{isUrdu ? 'او پی ڈی اوقات: ' : 'OPD Timings: '}</strong>
+                  <strong>{isUrdu ? 'او پی ڈی اوقات: ' : 'OPD & Hours: '}</strong>
                   {selectedHospital.opdTimings}
                 </span>
               </div>
@@ -597,11 +680,11 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
             {/* Modal Footer */}
             <div className="p-4 bg-white border-t border-[#E8DDD2] flex items-center justify-between flex-wrap gap-2">
               <span className="text-xs text-[#78615A]">
-                {isUrdu ? 'PMDC اور ہیلتھ بورڈ سے تصدیق شدہ' : 'PMDC & Health Board Verified'}
+                {isUrdu ? 'مستند عالمی طبی ڈائریکٹری' : 'Verified International Health Registry'}
               </span>
               <div className="flex gap-2">
                 <a
-                  href={selectedHospital.googleMapsUrl}
+                  href={getSafeExternalUrl(selectedHospital.googleMapsUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-4 py-2 bg-[#FAF7F2] hover:bg-[#EDE4DC] border border-[#D9C4B5] text-[#4A121A] rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
@@ -610,6 +693,7 @@ export const KarachiHospitalsSection: React.FC<KarachiHospitalsSectionProps> = (
                   <span>{isUrdu ? 'گوگل میپس لوکیشن' : 'Google Maps Navigation'}</span>
                 </a>
                 <button
+                  type="button"
                   onClick={() => onSelectHospital(null)}
                   className="px-4 py-2 bg-[#722F37] hover:bg-[#58111A] text-white rounded-xl text-xs font-bold cursor-pointer"
                 >

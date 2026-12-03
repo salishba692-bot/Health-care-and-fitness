@@ -33,7 +33,7 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.origin + '/#articles-' + article.slug);
+    navigator.clipboard?.writeText(window.location.origin + '/articles/' + article.slug);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };

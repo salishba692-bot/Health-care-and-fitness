@@ -46,7 +46,7 @@ export const SKIN_CARE_DATA: Record<SkinType, SkinTypeData> = {
       'Prone to blackheads, whiteheads, and cystic hormonal acne',
       'Prone to sweat and makeup slippage in heat'
     ],
-    climateNote: 'Pakistan’s coastal and summer humidity combined with urban atmospheric particulates mixes with excess sebum, causing rapid bacterial clogging. A lightweight, non-comedogenic water-gel routine is essential.',
+    climateNote: 'Coastal and summer humidity combined with urban atmospheric particulates mixes with excess sebum, causing rapid bacterial clogging. A lightweight, non-comedogenic water-gel routine is essential.',
     morningRoutine: [
       {
         stepNumber: 1,
@@ -132,7 +132,7 @@ export const SKIN_CARE_DATA: Record<SkinType, SkinTypeData> = {
       'Rare breakouts or hypersensitive reactions',
       'Radiant, even complexion throughout the day'
     ],
-    climateNote: 'While normal skin is naturally resilient, high ultraviolet radiation and heat across Pakistan require robust antioxidant shield and consistent sun protection to prevent photo-aging.',
+    climateNote: 'While normal skin is naturally resilient, high ultraviolet radiation and warm summer climates require robust antioxidant defense and consistent sun protection to prevent photo-aging.',
     morningRoutine: [
       {
         stepNumber: 1,
@@ -384,7 +384,7 @@ export const SKIN_CARE_DATA_UR: Record<SkinType, SkinTypeData> = {
       'پیشانی، ناک اور ٹھوڑی (T-zone) پر کھلے مسام',
       'بلیک ہیڈز، وائٹ ہیڈز اور کیل مہاسوں کا رجحان'
     ],
-    climateNote: 'پاکستان کے گرم اور مرطوب موسم میں گردوغبار جلد کی چکنائی کے ساتھ مل کر مسام بند کر دیتا ہے، اس لیے ہلکی اور آئل فری (Non-comedogenic) جیل بیسڈ روٹین ضروری ہے۔',
+    climateNote: 'گرم اور مرطوب موسم میں گردوغبار جلد کی چکنائی کے ساتھ مل کر مسام بند کر دیتا ہے، اس لیے ہلکی اور آئل فری (Non-comedogenic) جیل بیسڈ روٹین ضروری ہے۔',
     morningRoutine: [
       {
         stepNumber: 1,
@@ -469,7 +469,7 @@ export const SKIN_CARE_DATA_UR: Record<SkinType, SkinTypeData> = {
       'ہموار جلد اور نہایت باریک مسام',
       'شاذ و نادر ہی دانے یا الرجی ہونا'
     ],
-    climateNote: 'اگرچہ نارمل جلد مضبوط ہوتی ہے، لیکن پاکستان کی تیز دھوپ اور فضائی آلودگی سے قبل از وقت جھریاں اور رنگت خراب ہونے سے بچانے کے لیے وٹامن سی اور سن اسکرین ضروری ہے۔',
+    climateNote: 'اگرچہ نارمل جلد مضبوط ہوتی ہے، لیکن تیز دھوپ اور فضائی آلودگی سے قبل از وقت جھریاں اور رنگت خراب ہونے سے بچانے کے لیے وٹامن سی اور سن اسکرین ضروری ہے۔',
     morningRoutine: [
       {
         stepNumber: 1,
@@ -739,11 +739,11 @@ export const SkinCareRoutineSection: React.FC = () => {
         <p className="text-sm sm:text-base text-[#5F4B44] leading-relaxed max-w-4xl font-normal">
           {isUrdu ? (
             <>
-              آپ کی جلد جسم کی پہلی حفاظتی ڈھال ہے۔ <strong className="text-[#4A121A]">پاکستان</strong> کے گرم، مرطوب اور گردآلود شہروں میں تیز دھوپ اور فضائی آلودگی جلد کو متاثر کرتی ہے۔ اپنی جلد کی قسم (چکنی، نارمل، حساس یا خشک) کے مطابق صبح اور شام کی سائنسی روٹین اپنانے سے مسام صاف، رنگت تروتازہ اور جلد صحت مند رہتی ہے۔
+              آپ کی جلد جسم کی پہلی حفاظتی ڈھال ہے۔ <strong className="text-[#4A121A]">گرم، مرطوب اور گردآلود شہروں</strong> میں تیز دھوپ اور فضائی آلودگی جلد کو متاثر کرتی ہے۔ اپنی جلد کی قسم (چکنی، نارمل، حساس یا خشک) کے مطابق صبح اور شام کی سائنسی روٹین اپنانے سے مسام صاف، رنگت تروتازہ اور جلد صحت مند رہتی ہے۔
             </>
           ) : (
             <>
-              Your skin is your body’s primary immunological shield. Across <strong className="text-[#4A121A]">Pakistan</strong>—where humidity, intense ultraviolet exposure, and airborne particulate pollution collide—adapting your skin regimen to your specific skin type is crucial. Following a calibrated AM/PM routine protects your natural microbiome, balances lipid synthesis, and preserves cellular elasticity for lifelong skin health.
+              Your skin is your body’s primary immunological shield. In <strong className="text-[#4A121A]">warm, humid, and busy cities</strong>—where intense ultraviolet exposure and airborne particulates collide—adapting your regimen to your skin type is essential. Following a calibrated AM/PM routine protects your natural microbiome and keeps your skin healthy year-round.
             </>
           )}
         </p>
@@ -831,7 +831,7 @@ export const SkinCareRoutineSection: React.FC = () => {
           {/* Climate & Characteristics Callout */}
           <div className="mt-4 p-4 rounded-2xl bg-[#FAF0E6]/80 border border-[#DFCFC2] text-xs text-[#5F4B44] leading-relaxed">
             <strong className="text-[#722F37] block mb-1">
-              {isUrdu ? 'پاکستان کے موسم اور ماحول کا اثر:' : 'Pakistan Climate & Environmental Impact:'}
+              {isUrdu ? 'موسم اور ماحول کا اثر:' : 'Climate & Environmental Impact:'}
             </strong>
             {currentData.climateNote}
           </div>

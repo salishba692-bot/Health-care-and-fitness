@@ -354,7 +354,7 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
               {isUrdu ? 'ڈبلیو ایچ او ہیلتھ ٹریکنگ' : 'WHO Health Tracker'}
             </span>
             <span className="text-xs text-[#78615A] font-medium">
-              {isUrdu ? 'کیئر ہب پاکستان سے منسلک' : 'CareHub Pakistan'}
+              {isUrdu ? 'کیئر ہب گلوبل سے منسلک' : 'CareHub Global'}
             </span>
           </div>
           <h1 className="text-3xl font-serif font-bold text-[#4A121A] mt-1.5">
@@ -617,8 +617,8 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
           <p className="text-xs text-[#78615A] leading-relaxed">
             {isUrdu
-              ? 'عالمی ادارہ صحت (WHO) نے پاکستانی اور جنوبی ایشیائی بالغ افراد کے لیے BMI کی حدود کم مقرر کی ہیں کیونکہ ہمارے خطے میں کم وزن پر بھی دل اور شوگر کا خطرہ زیادہ ہوتا ہے۔'
-              : 'The World Health Organization (WHO) sets lower weight limits for Pakistani and South Asian adults because extra belly fat increases diabetes and heart risk earlier in our region.'}
+              ? 'عالمی ادارہ صحت (WHO) نے ایشیائی اور عالمی آبادی کے لیے پیٹ کی چربی اور میٹابولک خطرے کو دیکھتے ہوئے BMI کے حساس پیمانے مقرر کیے ہیں تاکہ شوگر اور دل کے امراض سے جلد بچاؤ ممکن ہو۔'
+              : 'The World Health Organization (WHO) provides tighter BMI cutoffs for higher visceral-fat metabolic risk so diabetes and heart disease can be spotted earlier.'}
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -716,8 +716,8 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                 </div>
                 <span className="text-[11px] text-[#78615A] mt-1 block">
                   {isUrdu
-                    ? 'پاکستان کے گرم موسم میں گردوں کی پتھری سے بچاؤ اور خون کی روانی کے لیے نہایت ضروری ہے۔'
-                    : 'Drinking enough water helps prevent kidney stones and keeps your energy up in warm Pakistani weather.'}
+                    ? 'گرم اور مرطوب موسم میں گردوں کی پتھری سے بچاؤ اور خون کی روانی برقرار رکھنے کے لیے نہایت ضروری ہے۔'
+                    : 'Drinking enough water helps prevent kidney stones and keeps your energy up across warm and active days.'}
                 </span>
               </div>
 

@@ -9,20 +9,20 @@ export const FAQ_DATA: FaqItem[] = [
   {
     id: 'faq-1',
     category: 'General',
-    question: 'What is CareHub Karachi and how does it serve users?',
-    answer: 'CareHub Karachi is a comprehensive digital healthcare and wellness portal designed specifically for individuals seeking proactive health tracking, evidence-based disease encyclopedia articles, specialized clinical nutrition plans (for Diabetes, High Blood Pressure, and Cholesterol), and a verified emergency hospital directory covering all 7 major zones of Karachi.'
+    question: 'What is CareHub Global and how does it serve users?',
+    answer: 'CareHub Global is an international digital healthcare and wellness portal aligned with WHO, CDC, and NHS guidance. It offers proactive vitals tracking, psychological disorder guides, medical nutrition plans (for Diabetes, High Blood Pressure, and Cholesterol), lab report interpretation, and a verified emergency hospital directory spanning 11 global countries.'
   },
   {
     id: 'faq-2',
     category: 'Hospitals & Emergency',
-    question: 'How do I locate the closest emergency hospital in Karachi?',
-    answer: 'Navigate to our "Karachi Hospitals" directory. You can filter hospitals by your specific zone (such as Clifton & Defence, Gulshan-e-Iqbal, North Nazimabad, Saddar, Korangi, Malir, or Federal B Area), toggle the "24/7 Emergency Only" filter, or filter by medical specialty (e.g. Cardiology, Trauma, Pediatrics, Nephrology). Each card provides direct one-touch emergency call buttons and Google Maps navigation.'
+    question: 'How do I locate the closest emergency hospital in my country or city?',
+    answer: 'Navigate to our "Hospitals" directory. Filter hospitals across 11 global countries and major cities, toggle the "24/7 Emergency Only" filter, or search by medical specialty (e.g. Cardiology, Trauma, Pediatrics, Oncology, Neurology). Each card provides one-touch telephone links, national emergency numbers, and Google Maps navigation.'
   },
   {
     id: 'faq-3',
     category: 'Hospitals & Emergency',
-    question: 'Which hospitals in Karachi offer free or charity-supported medical treatments?',
-    answer: 'Major charity and trust institutions in Karachi include The Indus Hospital (Korangi Crossing) and Sindh Institute of Urology and Transplantation / SIUT (Civil Lines/Saddar), which provide 100% free, high-standard tertiary medical treatments with complete dignity. Dr. Ruth Pfau Civil Hospital also provides free public healthcare services.'
+    question: 'Which hospitals in the directory provide free, public, or charity-supported medical care?',
+    answer: 'CareHub Global includes leading public, universal-healthcare, and charitable trust institutions worldwide—including NHS hospitals in the UK, public university centers in Germany and Canada, and non-profit charity hospitals providing subsidized or free tertiary care.'
   },
   {
     id: 'faq-4',

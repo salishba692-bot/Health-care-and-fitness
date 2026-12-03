@@ -8,6 +8,7 @@ import { Hospital, Disease, NutritionPlan, Article } from '../types';
 import { useLanguage } from '../context/LanguageContext';
 import {
   CITY_URDU,
+  COUNTRY_URDU,
   HOSPITAL_TYPE_URDU,
   getTranslatedArticle,
   getTranslatedDisease,
@@ -69,6 +70,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
     const matchedHospitals = HOSPITALS_DATA.filter(h => 
       h.name.toLowerCase().includes(q) ||
+      h.country.toLowerCase().includes(q) ||
+      (COUNTRY_URDU[h.country] || '').toLowerCase().includes(q) ||
       h.city.toLowerCase().includes(q) ||
       (CITY_URDU[h.city] || '').toLowerCase().includes(q) ||
       (h.zone && h.zone.toLowerCase().includes(q)) ||
@@ -147,8 +150,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               isUrdu
-                ? 'پاکستان کے ہسپتال، بیماریاں، شوگر یا بلڈ پریشر تلاش کریں...'
-                : 'Search Pakistan hospitals, diseases, diabetes diet, blood pressure...'
+                ? '11 ممالک کے ہسپتال، بیماریاں، شوگر یا بلڈ پریشر تلاش کریں...'
+                : 'Search 11-country hospitals, diseases, diabetes diet, blood pressure...'
             }
             className="w-full bg-transparent border-none text-[#2D1810] text-lg sm:text-xl placeholder:text-[#9A8680] focus:outline-hidden focus:ring-0"
           />
@@ -231,7 +234,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               <div className="flex items-center justify-between mb-2.5">
                 <span className="flex items-center gap-1.5 text-xs font-bold text-[#722F37] uppercase tracking-wider">
                   <MapPin className="w-3.5 h-3.5" />
-                  {isUrdu ? `پاکستان ہسپتال (${searchResults.hospitals.length})` : `Pakistan Hospitals (${searchResults.hospitals.length})`}
+                  {isUrdu ? `عالمی ہسپتال (${searchResults.hospitals.length})` : `Global Hospitals (${searchResults.hospitals.length})`}
                 </span>
                 <button 
                   onClick={() => { onClose(); onNavigateTab('hospitals'); }}
@@ -258,7 +261,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                       )}
                     </div>
                     <p className="text-xs text-[#78615A] mt-1 line-clamp-1">
-                      📍 {isUrdu ? (CITY_URDU[hospital.city] || hospital.city) : hospital.city} {hospital.zone ? `• ${hospital.zone}` : ''} • {hospital.address}
+                      📍 {isUrdu ? (CITY_URDU[hospital.city] || hospital.city) : hospital.city}, {isUrdu ? (COUNTRY_URDU[hospital.country] || hospital.country) : hospital.country} {hospital.zone ? `• ${hospital.zone}` : ''} • {hospital.address}
                     </p>
                     <div className="mt-2 flex items-center justify-between text-[11px] text-[#8C766F]">
                       <span>{isUrdu ? (HOSPITAL_TYPE_URDU[hospital.type] || hospital.type) : hospital.type}</span>
@@ -417,8 +420,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               </h3>
               <p className="text-xs text-[#78615A] mt-1 max-w-sm mx-auto">
                 {isUrdu
-                  ? 'شوگر، بلڈ پریشر، آغا خان، لاہور، یا ڈینگی جیسے الفاظ تلاش کریں۔'
-                  : 'Try searching for specific terms like "Blood Pressure", "AKUH", "Diabetes Meal", "NICVD", or "Dengue".'}
+                  ? 'شوگر، بلڈ پریشر، آغا خان، مایو کلینک، یا ڈینگی جیسے الفاظ تلاش کریں۔'
+                  : 'Try searching for specific terms like "Blood Pressure", "Mayo Clinic", "NHS", "AKUH", or "Dengue".'}
               </p>
             </div>
           )}
@@ -428,8 +431,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         <div className="p-3 bg-[#FAF7F2] border-t border-[#E8DDD2] flex items-center justify-between text-[11px] text-[#8C766F] px-5">
           <span>
             {isUrdu
-              ? 'پاکستان کے 7 بڑے شہروں کے ہسپتالوں اور طبی گائیڈز میں تلاش کریں'
-              : 'Search across Pakistan 7-City Hospitals & Medical Guides'}
+              ? '11 ممالک کے ہسپتالوں اور عالمی طبی گائیڈز میں تلاش کریں'
+              : 'Search across 11-Country Hospitals & Global Medical Guides'}
           </span>
           <div className="flex gap-2">
             <span>

@@ -15,7 +15,6 @@ import { ArticlesSection } from './components/ArticlesSection';
 import { FaqSection } from './components/FaqSection';
 import { HealthAssessmentScanner } from './components/HealthAssessmentScanner';
 import { TermsAndPrivacyPages } from './components/TermsAndPrivacyPages';
-import { SitemapRobotView } from './components/SitemapRobotView';
 import { EmergencyDirectoryModal } from './components/EmergencyDirectoryModal';
 import { SkinCareRoutineSection } from './components/SkinCareRoutineSection';
 import { FourLawsOfHappinessPage } from './components/FourLawsOfHappinessPage';
@@ -23,6 +22,8 @@ import { StressReleasePage } from './components/StressReleasePage';
 import { FirstAidGuidePage } from './components/FirstAidGuidePage';
 import { DiseaseDetailPage } from './components/DiseaseDetailPage';
 import { ArticleDetailPage } from './components/ArticleDetailPage';
+import { PsychologicalDisordersSection } from './components/PsychologicalDisordersSection';
+import { PsychologicalDisorderDetailPage } from './components/PsychologicalDisorderDetailPage';
 import { FitnessExercisesSection } from './components/FitnessExercisesSection';
 import { AiMedicalConsultant } from './components/AiMedicalConsultant';
 import { ClinicalToolsHub } from './components/ClinicalToolsHub';
@@ -35,14 +36,17 @@ import { DISEASES_DATA } from './data/diseasesData';
 import { NUTRITION_PLANS } from './data/nutritionPlansData';
 import { ARTICLES_DATA } from './data/articlesData';
 import { INITIAL_METRICS_DATA } from './data/fitnessMetricsData';
+import { PSYCHOLOGICAL_DISORDERS_DATA, PsychologicalDisorder } from './data/psychologicalDisordersData';
 import { Hospital, Disease, NutritionPlan, Article, HealthMetricEntry, PakistanCity } from './types';
 import {
+  COUNTRY_URDU,
   CITY_URDU,
   HOSPITAL_TYPE_URDU,
   SPECIALTY_URDU,
   DISEASE_CATEGORY_URDU,
   getTranslatedDisease,
 } from './data/urduTranslations';
+import { applySeoMetaToDocument, buildSeoMeta, getPathForRoute } from './utils/seo';
 
 // Lucide Icons for overview section
 import { 
@@ -77,11 +81,13 @@ function AppContent() {
   
   // Selected items for modal & pre-filter views
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
+  const [hospitalCountryFilter, setHospitalCountryFilter] = useState<string>('All');
   const [hospitalCityFilter, setHospitalCityFilter] = useState<string>('All');
   const [hospitalSpecialtyFilter, setHospitalSpecialtyFilter] = useState<string>('All');
   const [selectedDisease, setSelectedDisease] = useState<Disease | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<NutritionPlan | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
+  const [selectedDisorder, setSelectedDisorder] = useState<PsychologicalDisorder | null>(null);
 
   // Health Metrics State with LocalStorage
   const [metrics, setMetrics] = useState<HealthMetricEntry[]>(() => {
@@ -135,29 +141,87 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Sync hash routing if user visits direct hash
+  // Sync clean URL path routing & backwards-compatible hash routing for GSC / Vercel indexing
   useEffect(() => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash) {
-      if (hash.startsWith('diseases-')) {
-        const diseaseId = hash.replace('diseases-', '');
+    const validTabs = ['dashboard', 'ai-consult', 'tools', 'hospitals', 'nutrition', 'exercises', 'diseases', 'articles', 'happiness', 'stress', 'first-aid', 'faq', 'terms', 'privacy'];
+
+    const syncFromLocation = () => {
+      const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+      const hash = window.location.hash.replace('#', '');
+
+      if (pathname.startsWith('/diseases/')) {
+        const diseaseId = pathname.replace('/diseases/', '');
         const found = diseases.find(d => d.id === diseaseId);
         if (found) {
           setSelectedDisease(found);
           setActiveTab('disease-detail');
+          return;
         }
-      } else if (hash.startsWith('articles-')) {
-        const articleSlug = hash.replace('articles-', '');
+      } else if (pathname.startsWith('/articles/')) {
+        const articleSlug = pathname.replace('/articles/', '');
         const found = articles.find(a => a.slug === articleSlug);
         if (found) {
           setSelectedArticle(found);
           setActiveTab('article-detail');
+          return;
         }
-      } else if (['dashboard', 'ai-consult', 'tools', 'hospitals', 'nutrition', 'exercises', 'diseases', 'articles', 'happiness', 'stress', 'first-aid', 'faq', 'terms', 'privacy', 'sitemap'].includes(hash)) {
-        setActiveTab(hash);
+      } else if (pathname.startsWith('/disorders/')) {
+        const disorderId = pathname.replace('/disorders/', '');
+        const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id === disorderId);
+        if (found) {
+          setSelectedDisorder(found);
+          setActiveTab('disorder-detail');
+          return;
+        }
+      } else if (pathname !== '/' && validTabs.includes(pathname.slice(1))) {
+        setActiveTab(pathname.slice(1));
+        return;
       }
-    }
+
+      if (hash) {
+        if (hash.startsWith('diseases-')) {
+          const diseaseId = hash.replace('diseases-', '');
+          const found = diseases.find(d => d.id === diseaseId);
+          if (found) {
+            setSelectedDisease(found);
+            setActiveTab('disease-detail');
+          }
+        } else if (hash.startsWith('articles-')) {
+          const articleSlug = hash.replace('articles-', '');
+          const found = articles.find(a => a.slug === articleSlug);
+          if (found) {
+            setSelectedArticle(found);
+            setActiveTab('article-detail');
+          }
+        } else if (hash.startsWith('disorders-')) {
+          const disorderId = hash.replace('disorders-', '');
+          const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id === disorderId);
+          if (found) {
+            setSelectedDisorder(found);
+            setActiveTab('disorder-detail');
+          }
+        } else if (validTabs.includes(hash)) {
+          setActiveTab(hash);
+        }
+      } else if (pathname === '/') {
+        setActiveTab('home');
+      }
+    };
+
+    syncFromLocation();
+    window.addEventListener('popstate', syncFromLocation);
+    return () => window.removeEventListener('popstate', syncFromLocation);
   }, [diseases, articles]);
+
+  // Keep browser URL path and head SEO metadata synchronized on every view change
+  useEffect(() => {
+    const nextPath = getPathForRoute(activeTab, selectedDisease, selectedArticle, selectedDisorder);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    const seoMeta = buildSeoMeta(activeTab, selectedDisease, selectedArticle, selectedDisorder);
+    applySeoMetaToDocument(seoMeta);
+  }, [activeTab, selectedDisease, selectedArticle, selectedDisorder]);
 
   const handleSelectDisease = (d: Disease | null) => {
     if (d) {
@@ -181,6 +245,25 @@ function AppContent() {
     }
   };
 
+  const handleSelectDisorder = (d: PsychologicalDisorder | null) => {
+    if (d) {
+      setSelectedDisorder(d);
+      setActiveTab('disorder-detail');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      setSelectedDisorder(null);
+      setActiveTab('home');
+      setTimeout(() => {
+        const el = document.getElementById('psychological-disorders');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }, 60);
+    }
+  };
+
   const handleAddMetric = (newEntry: Omit<HealthMetricEntry, 'id'>) => {
     const entryWithId: HealthMetricEntry = {
       ...newEntry,
@@ -197,6 +280,7 @@ function AppContent() {
   };
 
   const handleNavigateToHospitalSpecialty = (specialty: string) => {
+    setHospitalCountryFilter('All');
     setHospitalCityFilter('All');
     setHospitalSpecialtyFilter(specialty || 'All');
     setActiveTab('hospitals');
@@ -204,8 +288,17 @@ function AppContent() {
   };
 
   const handleNavigateToCity = (city: PakistanCity) => {
+    setHospitalCountryFilter('Pakistan');
     setHospitalSpecialtyFilter('All');
     setHospitalCityFilter(city);
+    setActiveTab('hospitals');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleNavigateToCountry = (country: string) => {
+    setHospitalCountryFilter(country);
+    setHospitalCityFilter('All');
+    setHospitalSpecialtyFilter('All');
     setActiveTab('hospitals');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -239,6 +332,27 @@ function AppContent() {
               onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
               onOpenScanner={() => setScannerOpen(true)}
             />
+
+            {/* WHO & Major Global Health Organizations Consensus Advisory Heading + Paragraph */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="bg-gradient-to-br from-white via-[#FAF7F2] to-[#FAF0E6] rounded-3xl p-6 sm:p-9 border border-[#DFCFC2] shadow-sm space-y-3">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#722F37]">
+                  {isUrdu
+                    ? 'عالمی ادارہ صحت (WHO)، CDC، NHS اور AHA کی متفقہ طبی رہنمائی'
+                    : 'World Health Organization (WHO) · CDC · NHS · AHA Consensus'}
+                </div>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#4A121A] tracking-tight">
+                  {isUrdu
+                    ? 'عالمی طبی تنظیموں کی مستند صحت و احتیاطی رہنمائی'
+                    : 'Global Health Guidance & Clinical Evidence Advisory'}
+                </h2>
+                <p className="text-xs sm:text-sm text-[#4A121A]/90 leading-relaxed max-w-5xl">
+                  {isUrdu
+                    ? 'عالمی ادارہ صحت (WHO)، امریکی سینٹرز فار ڈیزیز کنٹرول (CDC)، برطانوی نیشنل ہیلتھ سروس (NHS)، اور امریکن ہارٹ ایسوسی ایشن (AHA) جیسی معتبر عالمی تنظیمیں اس بات پر متفق ہیں کہ دل کے امراض، ٹائپ 2 ذیابیطس اور ہائی بلڈ پریشر سمیت 70 فیصد سے زائد پیچیدہ بیماریوں کو بروقت اسکریننگ اور روزمرہ صحت مند عادات سے روکا جا سکتا ہے۔ ان کی مشترکہ سفارشات کے مطابق بلڈ پریشر 120/80 mmHg سے کم رکھیں، روزانہ نمک 2,000 ملی گرام سے کم اور فاسٹ فوڈ سے پرہیز کریں، ہفتے میں کم از کم 150 منٹ جسمانی سرگرمی کریں، حفاظتی ویکسین مکمل رکھیں اور ذہنی صحت کا خیال رکھیں۔ کیئر ہب گلوبل پر موجود تمام معلومات انہی عالمی معیارات کے مطابق تعلیمی آگاہی کے لیے ہیں اور یہ مستند ڈاکٹر کے براہِ راست معائنے کا متبادل نہیں ہیں۔'
+                    : 'Leading international health authorities—including the World Health Organization (WHO), the U.S. Centers for Disease Control and Prevention (CDC), the UK National Health Service (NHS), and the American Heart Association (AHA)—consistently advise that the majority of premature cardiovascular, metabolic, and lifestyle illnesses can be prevented or controlled through regular screening and everyday preventive habits. Their unified guidance recommends maintaining resting blood pressure below 120/80 mmHg, limiting daily sodium intake under 2,000 mg and added sugars, completing at least 150 minutes of moderate physical activity weekly, keeping routine immunizations current, and seeking early professional care for both physical symptoms and psychological wellbeing. All educational tools, reference ranges, and global hospital directories on CareHub Global align with these international standards to empower informed patient decisions alongside licensed medical consultation.'}
+                </p>
+              </div>
+            </section>
 
             {/* Quick Live Health Tracker Snapshot */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -392,116 +506,90 @@ function AppContent() {
               </div>
             </section>
 
-            {/* Section B Interactive Hub: Lab Checker, WHO Calculators, Daily Meds/Water & Pakistan EPI */}
+            {/* Section B Interactive Hub: Lab Checker, WHO Calculators, Daily Meds/Water & WHO Immunization */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <ClinicalToolsHub onAskAiWithLabReport={handleAskAiWithLabReport} />
             </section>
 
-            {/* Pakistan 7 Major Cities Hospitals Directory Highlight */}
+            {/* Global 11-Country Hospitals Directory Highlight */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#722F37] uppercase tracking-wider">
-                      {isUrdu ? 'قومی ہیلتھ کیئر نیٹ ورک' : 'Pakistan Hospital Guide'}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">
-                      {isUrdu ? 'پاکستان کے 7 بڑے شہر' : '7 Major Cities of Pakistan'}
-                    </span>
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#722F37] uppercase tracking-wider">
+                    <span>{isUrdu ? 'انٹرنیشنل ہیلتھ کیئر نیٹ ورک' : 'International Hospital Network'}</span>
+                    <span className="text-[#C8B2A4]" aria-hidden="true">·</span>
+                    <span className="text-emerald-800">{isUrdu ? '11 عالمی ممالک · 50 ہسپتال' : '11 Global Countries · 50 Hospitals'}</span>
                   </div>
                   <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#4A121A] mt-1">
-                    {isUrdu ? 'پاکستان بھر کے بہترین اور مستند ہسپتال' : 'Top Hospitals Across Pakistan'}
+                    {isUrdu ? 'دنیا کے 11 عالمی ممالک کے بہترین ہسپتال' : 'Top Hospitals Across 11 Global Countries'}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#6E5A54] mt-1">
                     {isUrdu
-                      ? 'کراچی، لاہور، اسلام آباد و راولپنڈی، فیصل آباد، پشاور، ملتان اور کوئٹہ کے بڑے ہسپتالوں کی مکمل تفصیل۔'
-                      : 'Find trusted public, charity, and private hospitals in Karachi, Lahore, Islamabad & Rawalpindi, Faisalabad, Peshawar, Multan, and Quetta.'}
+                      ? 'شمالی امریکہ، یورپ، مشرقِ وسطیٰ اور ایشیا پیسیفک کے 11 عالمی ممالک کے تصدیق شدہ ہسپتال۔'
+                      : 'Explore verified medical centers across North America, Europe, the Middle East, and Asia-Pacific.'}
                   </p>
                 </div>
                 <button
-                  onClick={() => setActiveTab('hospitals')}
+                  type="button"
+                  onClick={() => {
+                    setHospitalCountryFilter('All');
+                    setHospitalCityFilter('All');
+                    setActiveTab('hospitals');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
                   className="text-xs font-bold text-[#722F37] hover:underline flex items-center gap-1 cursor-pointer self-start sm:self-auto"
                 >
-                  <span>{isUrdu ? 'پاکستان کے تمام 20+ ہسپتال دیکھیں' : 'Explore All 20+ Hospitals Across Pakistan'}</span>
+                  <span>{isUrdu ? `تمام ${hospitals.length} عالمی ہسپتال دیکھیں` : `Explore All ${hospitals.length}+ Global Hospitals`}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* 3 Featured Hospitals Across Different Cities */}
+              {/* 3 Featured Global Hospitals Across Continents */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {hospitals.filter((_, idx) => [0, 8, 12].includes(idx)).length > 0 ? (
-                  hospitals.filter((_, idx) => [0, 8, 12].includes(idx)).map((h) => (
-                    <div
-                      key={h.id}
-                      onClick={() => {
-                        setSelectedHospital(h);
-                        setActiveTab('hospitals');
-                      }}
-                      className="p-5 bg-white rounded-3xl border border-[#E0D2C7] hover:border-[#722F37] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF0E6] text-[#722F37]">
-                            📍 {isUrdu ? CITY_URDU[h.city] || h.city : h.city} {h.zone ? `• ${h.zone.split('&')[0]}` : ''}
+                {[
+                  hospitals.find(h => h.id === 'mayo-clinic-rochester'),
+                  hospitals.find(h => h.id === 'st-thomas-london'),
+                  hospitals.find(h => h.id === 'akuh-karachi')
+                ].filter((h): h is Hospital => Boolean(h)).map((h) => (
+                  <div
+                    key={h.id}
+                    onClick={() => {
+                      setSelectedHospital(h);
+                      setHospitalCountryFilter(h.country);
+                      setActiveTab('hospitals');
+                    }}
+                    className="p-5 bg-white rounded-3xl border border-[#E0D2C7] hover:border-[#722F37] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
+                  >
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                        <span className="text-[#722F37] truncate">
+                          {isUrdu ? `${CITY_URDU[h.city] || h.city}، ${COUNTRY_URDU[h.country] || h.country}` : `${h.city}, ${h.country}`}
+                        </span>
+                        {h.emergencyAvailable && (
+                          <span className="text-rose-700 shrink-0">
+                            {isUrdu ? '24/7 ایمرجنسی' : '24/7 ER'}
                           </span>
-                          {h.emergencyAvailable && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
-                              {isUrdu ? '24/7 ایمرجنسی' : '24/7 ER'}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-serif text-base font-bold text-[#4A121A] group-hover:text-[#722F37] line-clamp-1">
-                          {h.name}
-                        </h3>
-                        <p className="text-xs text-[#78615A] line-clamp-2">{h.address}</p>
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {h.specialties.slice(0, 2).map((s, idx) => (
-                            <span key={idx} className="text-[10px] bg-[#FAF7F2] text-[#5A453F] px-2 py-0.5 rounded-md border border-[#E8DDD2]">
-                              {isUrdu ? SPECIALTY_URDU[s] || s : s}
-                            </span>
-                          ))}
-                        </div>
+                        )}
                       </div>
+                      <h3 className="font-serif text-base font-bold text-[#4A121A] group-hover:text-[#722F37] line-clamp-1">
+                        {h.name}
+                      </h3>
+                      <p className="text-xs text-[#78615A] line-clamp-2">{h.address}</p>
+                      <div className="text-[11px] text-[#5A453F] font-medium truncate pt-1">
+                        {h.specialties.slice(0, 2).map((s) => (isUrdu ? SPECIALTY_URDU[s] || s : s)).join(' · ')}
+                      </div>
+                    </div>
 
-                      <div className="mt-4 pt-3 border-t border-[#F0E6DD] flex items-center justify-between text-xs">
-                        <span className="text-[#8C766F] font-medium">
-                          {isUrdu ? HOSPITAL_TYPE_URDU[h.type] || h.type : h.type}
-                        </span>
-                        <span className="text-[#722F37] font-bold group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
-                          {isUrdu ? 'تفصیل دیکھیں →' : 'View Details →'}
-                        </span>
-                      </div>
+                    <div className="mt-4 pt-3 border-t border-[#F0E6DD] flex items-center justify-between text-xs">
+                      <span className="text-[#8C766F] font-medium">
+                        {isUrdu ? HOSPITAL_TYPE_URDU[h.type] || h.type : h.type}
+                      </span>
+                      <span className="text-[#722F37] font-bold group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                        {isUrdu ? 'تفصیل دیکھیں →' : 'View Details →'}
+                      </span>
                     </div>
-                  ))
-                ) : (
-                  hospitals.slice(0, 3).map((h) => (
-                    <div
-                      key={h.id}
-                      onClick={() => {
-                        setSelectedHospital(h);
-                        setActiveTab('hospitals');
-                      }}
-                      className="p-5 bg-white rounded-3xl border border-[#E0D2C7] hover:border-[#722F37] hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                    >
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#FAF0E6] text-[#722F37]">
-                            📍 {isUrdu ? CITY_URDU[h.city] || h.city : h.city}
-                          </span>
-                          {h.emergencyAvailable && (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
-                              {isUrdu ? '24/7 ایمرجنسی' : '24/7 ER'}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="font-serif text-base font-bold text-[#4A121A] group-hover:text-[#722F37] line-clamp-1">
-                          {h.name}
-                        </h3>
-                        <p className="text-xs text-[#78615A] line-clamp-2">{h.address}</p>
-                      </div>
-                    </div>
-                  ))
-                )}
+                  </div>
+                ))}
               </div>
             </section>
 
@@ -519,7 +607,7 @@ function AppContent() {
                     <p className="text-xs text-[#78615A] mt-0.5">
                       {isUrdu
                         ? 'میدہ اور بناسپتی گھی کی جگہ فائبر سے بھرپور جو، دالوں اور صحت بخش چکنائی پر مبنی ہفتہ وار کھانے کا شیڈول۔'
-                        : 'Easy weekly Pakistani meal plans swapping white flour and vanaspati ghee for whole grains, daal, and healthy cooking oils.'}
+                        : 'Balanced weekly meal plans swapping refined flour and trans fats for whole grains, lentils, and healthy cooking oils.'}
                     </p>
                   </div>
                   <button
@@ -593,12 +681,12 @@ function AppContent() {
                     {isUrdu ? 'طبی انسائیکلوپیڈیا' : 'Common Diseases Guide'}
                   </span>
                   <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#4A121A] mt-1">
-                    {isUrdu ? 'مشہور بیماریوں کی وجوہات، علامات اور علاج' : 'Causes, Symptoms & Treatment of Common Diseases'}
+                    {isUrdu ? 'عام بیماریوں کی وجوہات، علامات اور علاج' : 'Causes, Symptoms & Treatment of Common Diseases'}
                   </h2>
                   <p className="text-xs sm:text-sm text-[#6E5A54] mt-1">
                     {isUrdu
-                      ? 'پاکستان اور جنوبی ایشیا میں عام امراض کی طبی تعریف، قابلِ علاج کیفیت اور ہنگامی علامات جانیں۔'
-                      : 'Read plain-language meanings, causes, treatments, and danger signs for common illnesses in Pakistan.'}
+                      ? 'دنیا بھر میں پائی جانے والی عام بیماریوں کی طبی تعریف، قابلِ علاج کیفیت اور ہنگامی علامات جانیں۔'
+                      : 'Read plain-language meanings, causes, treatments, and danger signs for common illnesses worldwide.'}
                   </p>
                 </div>
                 <button
@@ -749,15 +837,15 @@ function AppContent() {
                   </h2>
                   <p className="text-xs sm:text-sm text-rose-100 leading-relaxed">
                     {isUrdu
-                      ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO) اور پاکستانی طبی معیارات کے مطابق علامات، وجوہات، مستند ادویات اور غذائی علاج کے بارے میں اردو یا انگریزی میں فوری مشورہ حاصل کریں۔'
+                      ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO) کے عالمی معیارات کے مطابق علامات، وجوہات، مستند ادویات اور غذائی علاج کے بارے میں اردو یا انگریزی میں فوری مشورہ حاصل کریں۔'
                       : <>Ask our AI Medical Consultant about symptoms, causes, common medicines, and home diet tips based on <strong>World Health Organization (WHO)</strong> guidelines in English, Roman Urdu, or Urdu.</>}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-amber-200">
                     <span>✓ {isUrdu ? 'مستند طبی علاج' : 'Clear Treatment Guidance'}</span>
                     <span>•</span>
-                    <span>✓ {isUrdu ? '7 شہروں کے ہسپتالوں کی رہنمائی' : 'Hospitals in 7 Pakistan Cities'}</span>
+                    <span>✓ {isUrdu ? '11 عالمی ممالک کے ہسپتال' : 'Hospitals in 11 Global Countries'}</span>
                     <span>•</span>
-                    <span>✓ {isUrdu ? 'ایمرجنسی 1122 مدد' : 'Emergency 1122 Help'}</span>
+                    <span>✓ {isUrdu ? 'عالمی ایمرجنسی رہنمائی' : 'Global Emergency Guidance'}</span>
                   </div>
                 </div>
 
@@ -821,11 +909,30 @@ function AppContent() {
               <FaqSection />
             </section>
 
-            {/* Health & Fitness Exercises (Directly Below FAQ) */}
+            {/* Psychological Disorders Section (Directly Above Exercises) */}
+            <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <PsychologicalDisordersSection onSelectDisorder={handleSelectDisorder} />
+            </section>
+
+            {/* Health & Fitness Exercises */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <FitnessExercisesSection />
             </section>
           </div>
+        )}
+
+        {/* Dedicated Psychological Disorder Full Page */}
+        {activeTab === 'disorder-detail' && selectedDisorder && (
+          <PsychologicalDisorderDetailPage
+            disorder={selectedDisorder}
+            onBack={() => handleSelectDisorder(null)}
+            onSelectDisorder={handleSelectDisorder}
+            onNavigateTab={(t) => {
+              setActiveTab(t);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onAskAiAboutDisorder={handleAskAiWithLabReport}
+          />
         )}
 
         {/* Dedicated Disease Full Page */}
@@ -939,13 +1046,14 @@ function AppContent() {
           </div>
         )}
 
-        {/* Pakistan 7 Major Cities Hospitals Tab */}
+        {/* Global 11-Country Hospitals Tab */}
         {activeTab === 'hospitals' && (
           <KarachiHospitalsSection
             hospitals={hospitals}
             selectedHospital={selectedHospital}
             onSelectHospital={setSelectedHospital}
             onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
+            initialCountry={hospitalCountryFilter}
             initialCity={hospitalCityFilter}
             initialSpecialty={hospitalSpecialtyFilter}
           />
@@ -991,11 +1099,6 @@ function AppContent() {
         {activeTab === 'privacy' && (
           <TermsAndPrivacyPages type="privacy" onBack={() => setActiveTab('home')} />
         )}
-
-        {/* Sitemap & Robots.txt Tab */}
-        {activeTab === 'sitemap' && (
-          <SitemapRobotView onBack={() => setActiveTab('home')} />
-        )}
       </main>
 
       {/* Global Interactive Modals */}
@@ -1024,6 +1127,7 @@ function AppContent() {
         onClose={() => setScannerOpen(false)}
         onNavigateTab={setActiveTab}
         onNavigateToCity={handleNavigateToCity}
+        onNavigateToCountry={handleNavigateToCountry}
       />
 
       <EmergencyDirectoryModal
@@ -1035,6 +1139,7 @@ function AppContent() {
       <Footer
         onNavigateTab={setActiveTab}
         onNavigateToCity={handleNavigateToCity}
+        onNavigateToCountry={handleNavigateToCountry}
         onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
       />
     </div>

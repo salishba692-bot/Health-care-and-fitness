@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { PhoneCall, ShieldAlert, X, MapPin } from 'lucide-react';
-import { PAKISTAN_CITIES } from '../data/hospitalsData';
+import { PhoneCall, ShieldAlert, X, MapPin, Globe } from 'lucide-react';
+import { GLOBAL_COUNTRIES } from '../data/hospitalsData';
 import { useLanguage } from '../context/LanguageContext';
-import { CITY_URDU } from '../data/urduTranslations';
+import { CITY_URDU, COUNTRY_URDU } from '../data/urduTranslations';
 
 interface EmergencyDirectoryModalProps {
   isOpen: boolean;
@@ -11,6 +11,7 @@ interface EmergencyDirectoryModalProps {
 
 interface EmergencyContact {
   name: string;
+  country: string;
   city: string;
   service: string;
   phone: string;
@@ -23,143 +24,163 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
   onClose
 }) => {
   const { isUrdu } = useLanguage();
-  const [selectedCity, setSelectedCity] = useState<string>('All');
+  const [selectedScope, setSelectedScope] = useState<string>('All');
 
   if (!isOpen) return null;
 
   const emergencyContacts: EmergencyContact[] = [
     {
-      name: isUrdu ? 'نیشنل ریسکیو 1122 (سرکاری)' : 'National Rescue 1122',
+      name: isUrdu ? 'امریکہ اور کینیڈا ایمرجنسی 911' : 'United States & Canada Emergency (911)',
+      country: 'United States',
+      city: 'Nationwide (USA & Canada)',
+      service: isUrdu ? 'ایمبولینس، پولیس اور فائر ایمرجنسی 24/7' : '24/7 Medical Ambulance, Trauma & Fire Dispatch',
+      phone: '911',
+      speedDial: '911',
+      badge: '911 · 24/7'
+    },
+    {
+      name: isUrdu ? 'برطانیہ NHS اور ایمرجنسی (999 / 111)' : 'United Kingdom Emergency (999) & NHS (111)',
+      country: 'United Kingdom',
+      city: 'London, Oxford & UK',
+      service: isUrdu ? 'شدید ہنگامی حالت میں 999 اور فوری طبی مشورے کے لیے 111' : '999 Life-Threatening ER · 111 Urgent NHS Triage',
+      phone: '999',
+      speedDial: '999',
+      badge: '999 / 111'
+    },
+    {
+      name: isUrdu ? 'یورپ و جرمنی ایمرجنسی (112)' : 'European Union & Germany Emergency (112)',
+      country: 'Germany',
+      city: 'Berlin, Munich & EU',
+      service: isUrdu ? 'یورپ بھر میں ایمبولینس اور ہسپتال ایمرجنسی' : 'Pan-European Ambulance & Medical Rescue',
+      phone: '112',
+      speedDial: '112',
+      badge: '112 · EU'
+    },
+    {
+      name: isUrdu ? 'سوئٹزرلینڈ ایمبولینس (144)' : 'Switzerland Medical Emergency (144 / 112)',
+      country: 'Switzerland',
+      city: 'Zurich & Geneva',
+      service: isUrdu ? 'سوئس ایمبولینس اور فوری طبی امداد' : 'Swiss Medical Rescue & Rega Air Dispatch',
+      phone: '144',
+      speedDial: '144',
+      badge: '144 / 112'
+    },
+    {
+      name: isUrdu ? 'متحدہ عرب امارات ایمبولینس (998)' : 'UAE Ambulance (998) & Police (999)',
+      country: 'United Arab Emirates',
+      city: 'Dubai & Abu Dhabi',
+      service: isUrdu ? 'دبئی و ابوظہبی 24/7 ایمبولینس سروس' : 'National Ambulance & Trauma Response',
+      phone: '998',
+      speedDial: '998',
+      badge: '998 · UAE'
+    },
+    {
+      name: isUrdu ? 'سعودی عرب ریڈ کریسنٹ ایمبولینس (997)' : 'Saudi Red Crescent Medical Emergency (997)',
+      country: 'Saudi Arabia',
+      city: 'Riyadh & Kingdom-wide',
+      service: isUrdu ? 'سعودی ہلال احمر 24/7 ایمبولینس' : '24/7 Saudi Red Crescent Paramedic Dispatch',
+      phone: '997',
+      speedDial: '997',
+      badge: '997 · KSA'
+    },
+    {
+      name: isUrdu ? 'سنگاپور SCDF ایمبولینس (995)' : 'Singapore Emergency Ambulance (995)',
+      country: 'Singapore',
+      city: 'Singapore',
+      service: isUrdu ? 'فوری ایمرجنسی ایمبولینس اور ٹراما مدد' : 'SCDF Life-Threatening Medical & Cardiac Dispatch',
+      phone: '995',
+      speedDial: '995',
+      badge: '995 · SG'
+    },
+    {
+      name: isUrdu ? 'آسٹریلیا ٹرپل زیرو (000)' : 'Australia Triple Zero Emergency (000)',
+      country: 'Australia',
+      city: 'Melbourne, Sydney & Australia',
+      service: isUrdu ? 'ایمبولینس، ٹراما اور فوری مدد' : 'Nationwide Ambulance & Emergency Services',
+      phone: '000',
+      speedDial: '000',
+      badge: '000 · AU'
+    },
+    {
+      name: isUrdu ? 'جاپان ایمبولینس اور فائر (119)' : 'Japan Ambulance & Fire Dispatch (119)',
+      country: 'Japan',
+      city: 'Tokyo & Japan-wide',
+      service: isUrdu ? 'ایمبولینس اور فوری ہسپتال ٹرانسفر' : '24/7 Medical Ambulance & Emergency Transport',
+      phone: '119',
+      speedDial: '119',
+      badge: '119 · JP'
+    },
+    {
+      name: isUrdu ? 'پاکستان نیشنل ریسکیو 1122 (سرکاری)' : 'Pakistan National Rescue 1122',
+      country: 'Pakistan',
       city: 'All Pakistan',
       service: isUrdu ? 'ملک گیر سرکاری ایمبولینس اور ہنگامی طبی امداد' : 'Official Disaster, Ambulance & Medical Trauma',
       phone: '1122',
       speedDial: '1122',
-      badge: isUrdu ? 'مفت 24/7' : 'Govt Free 24/7'
+      badge: isUrdu ? 'مفت 24/7' : '1122 · PK'
     },
     {
-      name: isUrdu ? 'ایدھی فاؤنڈیشن ایمبولینس' : 'Edhi Foundation Ambulance',
+      name: isUrdu ? 'ایدھی فاؤنڈیشن ایمبولینس (115)' : 'Edhi Foundation Ambulance (115)',
+      country: 'Pakistan',
       city: 'All Pakistan',
       service: isUrdu ? 'پاکستان بھر میں 24/7 مفت ایمرجنسی ایمبولینس' : 'Nationwide 24/7 Emergency Ambulance Fleet',
       phone: '115',
       speedDial: '115',
-      badge: isUrdu ? 'مفت فلاحی' : 'Free Charity'
-    },
-    {
-      name: isUrdu ? 'چھیپا ایمبولینس سروس' : 'Chhipa Ambulance Service',
-      city: 'Karachi',
-      service: isUrdu ? 'فوری ٹریفک حادثہ اور ہنگامی ایمبولینس' : 'Rapid Road Accident & Emergency Transport',
-      phone: '1020',
-      speedDial: '1020',
-      badge: isUrdu ? 'فلاحی' : 'Charity'
+      badge: '115 · Charity'
     },
     {
       name: isUrdu ? 'این آئی سی وی ڈی (NICVD) دل کا ایمرجنسی سینٹر' : 'NICVD Chest Pain & Heart ER',
+      country: 'Pakistan',
       city: 'Karachi',
       service: isUrdu ? 'مفت انجیو پلاسٹی اور ہارٹ اٹیک کی فوری ایمرجنسی' : 'Primary Angioplasty & Acute Cardiac Emergency',
       phone: '+92 21 9920 1275',
       speedDial: '02199201275',
-      badge: isUrdu ? 'امراضِ قلب 24/7' : 'Cardiology 24/7'
-    },
-    {
-      name: isUrdu ? 'آغا خان یونیورسٹی ہسپتال ایمرجنسی' : 'Aga Khan University Hospital ER',
-      city: 'Karachi',
-      service: isUrdu ? 'JCI تصدیق شدہ لیول 1 ٹراما اور ایمرجنسی سینٹر' : 'JCI-Accredited Level-1 Trauma Center',
-      phone: '+92 21 3486 1090',
-      speedDial: '02134861090',
-      badge: isUrdu ? 'نجی' : 'Private Tertiary'
-    },
-    {
-      name: isUrdu ? 'انڈس ہسپتال کورنگی ایمرجنسی' : 'Indus Hospital Korangi ER',
-      city: 'Karachi',
-      service: isUrdu ? '100% مفت ایمرجنسی، آپریشن اور ٹراما علاج' : '100% Free Emergency & Trauma Wing',
-      phone: '+92 21 111 111 446',
-      speedDial: '021111111446',
-      badge: isUrdu ? 'مفت فلاحی' : 'Free Charity'
+      badge: 'Karachi ER'
     },
     {
       name: isUrdu ? 'پنجاب انسٹی ٹیوٹ آف کارڈیالوجی (PIC)' : 'Punjab Institute of Cardiology (PIC) ER',
+      country: 'Pakistan',
       city: 'Lahore',
       service: isUrdu ? '24/7 ہارٹ اٹیک اور انجیو پلاسٹی ایمرجنسی' : '24/7 Acute Cardiac & Angioplasty Center',
       phone: '+92 42 9920 3051',
       speedDial: '04299203051',
-      badge: isUrdu ? 'امراضِ قلب 24/7' : 'Cardiology 24/7'
-    },
-    {
-      name: isUrdu ? 'میو ہسپتال لاہور ٹراما ایمرجنسی' : 'Mayo Hospital Trauma & ER',
-      city: 'Lahore',
-      service: isUrdu ? 'بڑا سرکاری ٹیچنگ اور ٹراما ایمرجنسی سینٹر' : 'Flagship Public Tertiary Emergency Wing',
-      phone: '+92 42 9921 1100',
-      speedDial: '04299211100',
-      badge: isUrdu ? 'سرکاری' : 'Public Tertiary'
+      badge: 'Lahore ER'
     },
     {
       name: isUrdu ? 'پمز (PIMS) ہسپتال اسلام آباد ایمرجنسی' : 'PIMS Hospital Emergency',
+      country: 'Pakistan',
       city: 'Islamabad & Rawalpindi',
       service: isUrdu ? 'وفاقی دارالحکومت کا 24/7 ٹراما اور برن سینٹر' : 'Federal Capital 24/7 Trauma & Burn Center',
       phone: '+92 51 926 1170',
       speedDial: '0519261170',
-      badge: isUrdu ? 'سرکاری' : 'Public Federal'
+      badge: 'Islamabad ER'
     },
     {
-      name: isUrdu ? 'شفا انٹرنیشنل ہسپتال ایمرجنسی' : 'Shifa International Hospital ER',
-      city: 'Islamabad & Rawalpindi',
-      service: isUrdu ? 'فالج اور ایمرجنسی کا جدید ترین سینٹر' : 'JCI-Accredited Tertiary Emergency & Stroke Care',
-      phone: '+92 51 846 4646',
-      speedDial: '0518464646',
-      badge: isUrdu ? 'نجی' : 'Private Tertiary'
-    },
-    {
-      name: isUrdu ? 'الائیڈ ہسپتال فیصل آباد ایمرجنسی' : 'Allied Hospital Faisalabad ER',
-      city: 'Faisalabad',
-      service: isUrdu ? 'علاقائی لیول 1 ٹراما اور ایمرجنسی سینٹر' : 'Regional Level-1 Trauma & Emergency Hub',
-      phone: '+92 41 921 0082',
-      speedDial: '0419210082',
-      badge: isUrdu ? 'سرکاری' : 'Public Tertiary'
-    },
-    {
-      name: isUrdu ? 'لیڈی ریڈنگ ہسپتال (LRH) پشاور' : 'Lady Reading Hospital (LRH) ER',
-      city: 'Peshawar',
-      service: isUrdu ? 'خیبر پختونخوا کا سب سے بڑا ٹراما اور دل کا ایمرجنسی مرکز' : 'KPK Primary Trauma & Cardiac Emergency',
-      phone: '+92 91 921 1441',
-      speedDial: '0919211441',
-      badge: isUrdu ? 'سرکاری' : 'Public MTI'
-    },
-    {
-      name: isUrdu ? 'نشتر ہسپتال ملتان ایمرجنسی' : 'Nishtar Hospital Multan ER',
-      city: 'Multan',
-      service: isUrdu ? 'جنوبی پنجاب کا بڑا ایمرجنسی اور برن سینٹر' : 'South Punjab Emergency & Burns Wing',
-      phone: '+92 61 920 0240',
-      speedDial: '0619200240',
-      badge: isUrdu ? 'سرکاری' : 'Public Tertiary'
-    },
-    {
-      name: isUrdu ? 'سول ہسپتال کوئٹہ ایمرجنسی' : 'Sandeman Civil Hospital ER',
-      city: 'Quetta',
-      service: isUrdu ? 'بلوچستان کا مرکزی ٹراما اور ایمرجنسی سینٹر' : 'Balochistan Main Trauma & Emergency Care',
-      phone: '+92 81 920 2020',
-      speedDial: '0819202020',
-      badge: isUrdu ? 'سرکاری' : 'Public Tertiary'
-    },
-    {
-      name: isUrdu ? 'امنگ ذہنی صحت ہیلپ لائن' : 'Umang Mental Health Support',
+      name: isUrdu ? 'امنگ ذہنی صحت ہیلپ لائن (پاکستان)' : 'Umang Mental Health Crisis Line (Pakistan)',
+      country: 'Pakistan',
       city: 'All Pakistan',
-      service: isUrdu ? '24/7 مفت ذہنی دباؤ اور بحران کی مشاورت' : '24/7 Clinical Crisis & Suicide Prevention Helpline',
+      service: isUrdu ? '24/7 مفت ذہنی دباؤ اور بحران کی مشاورت' : '24/7 Confidential Mental Health & Crisis Support',
       phone: '+92 311 7786264',
       speedDial: '03117786264',
-      badge: isUrdu ? 'مشاورت' : 'Crisis Support'
-    },
+      badge: isUrdu ? 'ذہنی صحت' : 'Mental Health'
+    }
   ];
 
-  const filteredContacts = emergencyContacts.filter(
-    c => selectedCity === 'All' || c.city === 'All Pakistan' || c.city === selectedCity
-  );
+  const filteredContacts = emergencyContacts.filter((c) => {
+    if (selectedScope === 'All') return true;
+    if (selectedScope === 'Americas') return c.country === 'United States' || c.country === 'Canada';
+    if (selectedScope === 'Europe') return c.country === 'United Kingdom' || c.country === 'Germany' || c.country === 'Switzerland';
+    if (selectedScope === 'MiddleEast') return c.country === 'UAE' || c.country === 'Saudi Arabia';
+    if (selectedScope === 'AsiaPacific') return c.country === 'Singapore' || c.country === 'Australia' || c.country === 'Japan' || c.country === 'Pakistan';
+    return c.country === selectedScope;
+  });
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
       onClick={onClose}
     >
-      <div 
+      <div
         className="w-full max-w-2xl bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#D9C4B5] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
@@ -167,20 +188,21 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
         <div className="p-5 bg-[#58111A] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-rose-600/30 border border-rose-400 flex items-center justify-center text-amber-200 shrink-0">
-              <ShieldAlert className="w-6 h-6 animate-pulse" />
+              <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
               <h3 className="font-serif text-lg sm:text-xl font-bold">
-                {isUrdu ? 'پاکستان 24/7 ایمرجنسی ہیلپ لائن نمبرز' : 'Pakistan 24/7 Emergency Hotlines'}
+                {isUrdu ? 'عالمی 24/7 ایمرجنسی ہیلپ لائن نمبرز' : 'Global 24/7 Emergency Hotlines'}
               </h3>
               <p className="text-xs text-rose-200">
                 {isUrdu
-                  ? '7 بڑے شہروں میں براہِ راست کال کرنے کے لیے کسی بھی بٹن پر کلک کریں'
-                  : 'Tap any button to initiate direct call across 7 major cities'}
+                  ? `${GLOBAL_COUNTRIES.length} ممالک کے فوری ایمبولینس اور ٹراما نمبرز`
+                  : `Direct ambulance & medical crisis numbers across ${GLOBAL_COUNTRIES.length} countries`}
               </p>
             </div>
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
             className="p-1.5 text-rose-200 hover:text-white hover:bg-rose-900/50 rounded-xl cursor-pointer"
             aria-label={isUrdu ? 'ایمرجنسی ڈائریکٹری بند کریں' : 'Close emergency modal'}
@@ -189,29 +211,26 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
           </button>
         </div>
 
-        {/* City Filter Bar */}
+        {/* Scope Filter Bar */}
         <div className="px-5 py-3 bg-white border-b border-[#E8DDD2] flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-          <button
-            onClick={() => setSelectedCity('All')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              selectedCity === 'All'
-                ? 'bg-[#722F37] text-white shadow-2xs'
-                : 'bg-[#FAF7F2] text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#F2EAE2]'
-            }`}
-          >
-            {isUrdu ? 'پورا پاکستان' : 'All Pakistan'}
-          </button>
-          {PAKISTAN_CITIES.map(city => (
+          {[
+            { id: 'All', label: isUrdu ? 'تمام عالمی نمبرز' : 'All Global' },
+            { id: 'Americas', label: isUrdu ? 'امریکہ و کینیڈا (911)' : 'Americas (911)' },
+            { id: 'Europe', label: isUrdu ? 'برطانیہ و یورپ (999/112)' : 'UK & Europe (999/112)' },
+            { id: 'MiddleEast', label: isUrdu ? 'مشرقِ وسطیٰ (998/997)' : 'Middle East (998/997)' },
+            { id: 'AsiaPacific', label: isUrdu ? 'ایشیا پیسیفک' : 'Asia-Pacific' }
+          ].map((tab) => (
             <button
-              key={city}
-              onClick={() => setSelectedCity(city)}
+              type="button"
+              key={tab.id}
+              onClick={() => setSelectedScope(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                selectedCity === city
+                selectedScope === tab.id
                   ? 'bg-[#722F37] text-white shadow-2xs'
                   : 'bg-[#FAF7F2] text-[#5F4B44] border border-[#D9C4B5] hover:bg-[#F2EAE2]'
               }`}
             >
-              {isUrdu ? (CITY_URDU[city] || city) : city}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -226,12 +245,13 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-semibold text-xs sm:text-sm text-[#4A121A]">{contact.name}</h4>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FAF0E6] text-[#722F37] border border-[#DFCFC2] flex items-center gap-1">
-                    <MapPin className="w-2.5 h-2.5" />
-                    {isUrdu ? (CITY_URDU[contact.city] || contact.city) : contact.city}
+                  <span className="text-[11px] font-bold text-[#722F37] flex items-center gap-1">
+                    <Globe className="w-3 h-3" />
+                    {isUrdu ? (COUNTRY_URDU[contact.country] || contact.country) : contact.country}
                   </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">
-                    {contact.badge}
+                  <span className="text-[11px] text-[#78615A] flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {isUrdu ? (CITY_URDU[contact.city] || contact.city) : contact.city}
                   </span>
                 </div>
                 <p className="text-[11px] text-[#78615A] mt-0.5">{contact.service}</p>
@@ -253,10 +273,11 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
         <div className="p-4 bg-white border-t border-[#E8DDD2] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#78615A]">
           <span>
             {isUrdu
-              ? '1122 پر کال کرتے وقت ہمیشہ اپنا شہر، مکمل پتہ اور مریض کی حالت واضح بتائیں۔'
-              : 'Always provide your exact city, sector/street, and patient condition to 1122 dispatch.'}
+              ? 'ایمرجنسی کال کرتے وقت ہمیشہ اپنا ملک، شہر، مکمل پتہ اور مریض کی حالت واضح بتائیں۔'
+              : 'Always state your exact location, street address, and patient symptoms to emergency dispatchers.'}
           </span>
           <button
+            type="button"
             onClick={onClose}
             className="px-4 py-1.5 bg-[#FAF7F2] hover:bg-[#EDE4DC] border border-[#D9C4B5] rounded-xl font-semibold cursor-pointer self-end sm:self-auto"
           >

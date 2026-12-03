@@ -7,6 +7,19 @@ export type PakistanCity =
   | 'Multan'
   | 'Quetta';
 
+export type GlobalCountry =
+  | 'Pakistan'
+  | 'United States'
+  | 'United Kingdom'
+  | 'Canada'
+  | 'Germany'
+  | 'Switzerland'
+  | 'United Arab Emirates'
+  | 'Saudi Arabia'
+  | 'Singapore'
+  | 'Australia'
+  | 'Japan';
+
 export type KarachiZone = 
   | 'Clifton & Defence'
   | 'Gulshan-e-Iqbal & PECHS'
@@ -19,12 +32,14 @@ export type KarachiZone =
 export interface Hospital {
   id: string;
   name: string;
-  city: PakistanCity;
+  country: GlobalCountry;
+  city: string;
   province?: string;
   zone?: string;
   address: string;
   phone: string;
   emergencyPhone: string;
+  nationalEmergencyCode?: string;
   emergencyAvailable: boolean;
   bedCapacity: number;
   rating: number;

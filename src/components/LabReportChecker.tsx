@@ -124,7 +124,7 @@ export const LabReportChecker: React.FC<LabReportCheckerProps> = ({ onAskAiWithL
       .join(', ');
     const prompt = isUrdu
       ? `Meri blood test report ke mutabiq (Gender: ${gender}): ${summary}. Barah-e-karam WHO guidelines ke mutabiq mukammal tajzia, parhez aur aglay qadam Urdu mein batayein.`
-      : `Please analyze my lab report values according to WHO clinical standards (Sex: ${gender}): ${summary}. Explain what needs attention, dietary steps, and which Pakistani specialist or follow-up test is recommended.`;
+      : `Please analyze my lab report values according to WHO clinical standards (Sex: ${gender}): ${summary}. Explain what needs attention, dietary steps, and which medical specialist or follow-up test is recommended.`;
     onAskAiWithLabReport(prompt);
   };
 
@@ -156,7 +156,7 @@ export const LabReportChecker: React.FC<LabReportCheckerProps> = ({ onAskAiWithL
           <p className="text-xs sm:text-sm text-[#6E5A54] mt-0.5">
             {isUrdu
               ? 'اپنے CBC، شوگر (HbA1c)، کولیسٹرول، گردے اور جگر کے ٹیسٹ درج کر کے فوری ڈبلیو ایچ او تجزیہ دیکھیں۔'
-              : 'Enter values from your Pakistani diagnostic lab report (CBC, HbA1c, Lipid, Renal, LFT) for instant WHO normal vs risk classification.'}
+              : 'Enter values from your diagnostic lab report (CBC, HbA1c, Lipid, Renal, LFT) for instant WHO normal vs risk classification.'}
           </p>
         </div>
 

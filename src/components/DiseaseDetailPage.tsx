@@ -18,7 +18,7 @@ import {
 import { Disease, Hospital } from '../types';
 import { HOSPITALS_DATA } from '../data/hospitalsData';
 import { useLanguage } from '../context/LanguageContext';
-import { CITY_URDU, DISEASE_CATEGORY_URDU, getTranslatedDisease, SEVERITY_URDU } from '../data/urduTranslations';
+import { CITY_URDU, COUNTRY_URDU, DISEASE_CATEGORY_URDU, getTranslatedDisease, SEVERITY_URDU } from '../data/urduTranslations';
 
 interface DiseaseDetailPageProps {
   disease: Disease;
@@ -38,7 +38,7 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
   const [copied, setCopied] = useState(false);
 
   const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.origin + '/#diseases-' + disease.id);
+    navigator.clipboard?.writeText(window.location.origin + '/diseases/' + disease.id);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -168,7 +168,7 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
           {disease.karachiContext && (
             <div className="p-4 rounded-2xl bg-[#FAF0E6] border border-[#DFCFC2] text-xs sm:text-sm text-[#5F4B44] leading-relaxed">
               <strong className="text-[#722F37] block mb-0.5">
-                {isUrdu ? 'پاکستانی اور جنوبی ایشیائی آبادی کے تناظر میں:' : 'Pakistan & South Asian Population Context:'}
+                {isUrdu ? 'عالمی اور علاقائی طبی تناظر:' : 'Global & Regional Clinical Context:'}
               </strong>
               {disease.karachiContext}
             </div>
@@ -356,7 +356,7 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span className="text-xs font-bold text-[#722F37] uppercase tracking-wider">
-                {isUrdu ? 'پاکستان ہسپتال ریفرل گائیڈ' : 'Pakistan Hospital Referral Route'}
+                {isUrdu ? 'عالمی ہسپتال ریفرل گائیڈ' : 'Global Hospital Referral Route'}
               </span>
               <h3 className="font-serif text-xl sm:text-2xl font-bold text-[#4A121A]">
                 {isUrdu
@@ -368,7 +368,7 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
               onClick={() => onNavigateTab('hospitals')}
               className="text-xs font-bold text-[#722F37] hover:underline flex items-center gap-1 self-start sm:self-auto cursor-pointer"
             >
-              <span>{isUrdu ? '7 شہروں کی تمام ڈائریکٹری دیکھیں →' : 'View All 7-City Directory →'}</span>
+              <span>{isUrdu ? '11 ممالک کی تمام ڈائریکٹری دیکھیں →' : 'View All 11-Country Directory →'}</span>
             </button>
           </div>
 
@@ -382,7 +382,7 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
                 <div>
                   <div className="flex items-center justify-between text-[10px] font-bold">
                     <span className="text-[#722F37]">
-                      📍 {isUrdu ? (CITY_URDU[h.city] || h.city) : h.city} {h.zone ? `• ${h.zone.split('&')[0]}` : ''}
+                      📍 {isUrdu ? (CITY_URDU[h.city] || h.city) : h.city}, {isUrdu ? (COUNTRY_URDU[h.country] || h.country) : h.country}
                     </span>
                     {h.emergencyAvailable && (
                       <span className="text-rose-700 font-bold">{isUrdu ? '24/7 ایمرجنسی' : '24/7 ER'}</span>

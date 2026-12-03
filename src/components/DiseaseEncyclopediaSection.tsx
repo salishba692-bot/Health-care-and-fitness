@@ -88,7 +88,7 @@ export const DiseaseEncyclopediaSection: React.FC<DiseaseEncyclopediaSectionProp
           </h1>
           <p className="text-sm text-[#6E5A54] mt-1 max-w-2xl">
             {isUrdu
-              ? 'پاکستان میں عام امراضِ قلب، ذیابیطس، موسمی و متعدی بخار اور دائمی بیماریوں کی علامات، ادویات اور ہنگامی خطرات کی مکمل رہنمائی۔'
+              ? 'دنیا بھر میں عام امراضِ قلب، ذیابیطس، موسمی و متعدی بخار اور دائمی بیماریوں کی علامات، ادویات اور ہنگامی خطرات کی مکمل رہنمائی۔'
               : 'Easy-to-understand guides for heart disease, diabetes, dengue, typhoid, and other common illnesses — covering symptoms, medicines, home care, and emergency warning signs.'}
           </p>
         </div>

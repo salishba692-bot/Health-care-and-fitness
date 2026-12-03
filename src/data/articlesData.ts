@@ -12,8 +12,8 @@ export const ARTICLES_DATA: Article[] = [
     publishDate: 'Updated Oct 2026',
     summary: 'Prehypertension (120-129 / <80 mmHg) is not a benign state. Discover the 4 physiological levers—sodium balancing, vascular nitric oxide, isometric exertion, and sleep restoration—that can normalize your blood pressure.',
     contentParagraphs: [
-      'Over 40% of adults in urban centers like Karachi live with elevated blood pressure or stage-1 hypertension, yet fewer than half are aware of their condition. High blood pressure damages the sensitive endothelial lining of arterial walls silently, decades before the first chest tightness or stroke symptoms emerge.',
-      'The primary driver in South Asian urban diets is hidden sodium. Even without touching the salt shaker, restaurant gravies, traditional pickles (achaar), papadams, and commercial bakery breads carry huge quantities of sodium chloride. Excess sodium pulls water into the bloodstream, creating mechanical shear stress against arterial walls.',
+      'Over 40% of adults in dense urban centers worldwide live with elevated blood pressure or stage-1 hypertension, yet fewer than half are aware of their condition. High blood pressure damages the sensitive endothelial lining of arterial walls silently, decades before the first chest tightness or stroke symptoms emerge.',
+      'A major hidden driver in modern and traditional savory diets is excess sodium. Even without touching the salt shaker, restaurant gravies, pickles, processed snacks, soups, and commercial bakery breads carry large amounts of sodium chloride. Excess sodium pulls water into the bloodstream, creating mechanical shear stress against arterial walls.',
       'The solution is not merely restriction, but balancing sodium with intracellular potassium. Potassium signals your kidneys to excrete excess sodium via urine and physically relaxes vascular smooth muscle. Adding fresh spinach, tender beetroots, ripe papayas, and unsalted pumpkin seeds provides a potent therapeutic dose of bioavailable potassium.',
       'Additionally, emerging clinical trials highlight the remarkable efficacy of isometric handgrip exercises. Squeezing a resistance grip at 30% maximal voluntary contraction for 2 minutes, followed by a 1-minute rest for four sets, prompts local ischemia followed by a surge of vasorelaxing nitric oxide, lowering resting systolic pressure by 5 to 8 mmHg over 8 weeks.'
     ],
@@ -23,7 +23,7 @@ export const ARTICLES_DATA: Article[] = [
       'Take blood pressure readings at the same time each morning after sitting quietly for 5 minutes without speaking.',
       'Incorporate 150 minutes of weekly moderate aerobic walking plus 2 weekly isometric resistance sessions.'
     ],
-    tags: ['Hypertension', 'Cardiology', 'DASH Diet', 'Vascular Health', 'Karachi Healthcare']
+    tags: ['Hypertension', 'Cardiology', 'DASH Diet', 'Vascular Health', 'Global Healthcare']
   },
   {
     id: 'managing-diabetes-south-asian-diets',
@@ -75,16 +75,16 @@ export const ARTICLES_DATA: Article[] = [
   },
   {
     id: 'dengue-fever-karachi-protocol',
-    title: 'Dengue Fever in Karachi: Platelet Counts, Critical Warning Signs & Home Care',
+    title: 'Dengue Fever Clinical Protocol: Platelet Counts, Critical Warning Signs & Home Care',
     slug: 'dengue-fever-karachi-protocol-warning-signs',
     category: 'Infectious Disease',
     readTime: '8 min read',
     author: 'Dr. M. Haris Rizvi, FCPS',
     authorRole: 'Associate Professor of Internal Medicine & Infectious Diseases',
     publishDate: 'Updated Oct 2026',
-    summary: 'During post-monsoon dengue surges in Karachi, panic over platelet counts is common. Understand why hematocrit matters more than platelets, and identify the red flags requiring immediate hospital triage.',
+    summary: 'During seasonal dengue surges in tropical and urban regions, panic over platelet counts is common. Understand why hematocrit matters more than platelets, and identify the red flags requiring immediate hospital triage.',
     contentParagraphs: [
-      'Every autumn, dengue virus surges across Karachi divisions, driven by warm weather and standing freshwater breeding pools for Aedes aegypti mosquitoes. Families frequently experience immense anxiety as platelet counts drop from 250,000 to below 100,000.',
+      'Every rainy season, dengue virus surges across warm urban regions worldwide, driven by standing freshwater breeding pools for Aedes aegypti mosquitoes. Families frequently experience immense anxiety as platelet counts drop from 250,000 to below 100,000.',
       'The critical medical misconception is that platelet drops directly cause dengue shock. In truth, dengue is primarily a vascular permeability syndrome. The virus triggers transient endothelial dysfunction, causing microscopic pores in capillary walls that allow blood plasma to leak into pleural and peritoneal cavities. This causes hemoconcentration—a rising Hematocrit (HCT).',
       'The most dangerous window is not when fever is at 104°F; it is the "Critical Phase" between Days 3 and 7 when the high fever abruptly breaks. If plasma leakage peaks during this window without adequate oral or IV fluid replacement, the patient can rapidly slip into Dengue Shock Syndrome.',
       'Hydration must be isotonic: Oral Rehydration Salts (ORS), fresh coconut water, and clear broths maintain vascular volume. Never administer pain relievers like Aspirin, Brufen (Ibuprofen), or Diclofenac—these inhibit remaining platelet function and can provoke catastrophic internal stomach bleeding. Paracetamol is the only safe antipyretic.'
@@ -95,6 +95,6 @@ export const ARTICLES_DATA: Article[] = [
       'NEVER take Aspirin, Brufen, or NSAIDs during dengue; only use Paracetamol under clinical dosing limits.',
       'Warning signs requiring emergency ER: persistent vomiting, severe abdominal pain, bleeding gums, or extreme lethargy.'
     ],
-    tags: ['Dengue', 'Infectious Disease', 'Karachi Health', 'Emergency Medicine', 'Pediatrics']
+    tags: ['Dengue', 'Infectious Disease', 'Global Health', 'Emergency Medicine', 'Pediatrics']
   }
 ];

@@ -448,30 +448,31 @@ export const StressReleasePage: React.FC<StressReleasePageProps> = ({
         </div>
       </div>
 
-      {/* Pakistan Mental Health & Crisis Hotline */}
+      {/* Global Mental Health & Crisis Support */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[#58111A] to-[#722F37] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-amber-200 uppercase tracking-wider">
             <ShieldAlert className="w-4 h-4 text-amber-300" />
-            <span>{isUrdu ? 'پاکستان خفیہ ذہنی صحت ہیلپ لائن' : 'Pakistan Confidential Mental Health Support'}</span>
+            <span>{isUrdu ? 'عالمی ذہنی صحت اور ہنگامی مدد' : 'Global Confidential Mental Health Support'}</span>
           </div>
           <h4 className="font-serif text-xl font-bold mt-1">
-            {isUrdu ? 'امنگ پاکستان (Umang) ذہنی صحت ہیلپ لائن' : 'Umang Pakistan Mental Health Helpline'}
+            {isUrdu ? '24/7 عالمی مینٹل ہیلتھ کرائسز ہیلپ لائنز' : '24/7 International Crisis & Mental Health Support'}
           </h4>
           <p className="text-xs text-rose-100 mt-0.5">
             {isUrdu
-              ? 'شدید گھبراہٹ، ڈپریشن یا ذہنی بحران کی صورت میں مستند ماہرینِ نفسیات سے 24/7 مفت اور رازدارانہ مشورہ۔'
-              : 'Free, confidential 24/7 tele-counseling by licensed clinical psychologists for severe acute panic or crisis.'}
+              ? 'شدید گھبراہٹ، ڈپریشن یا ذہنی بحران کی صورت میں اپنے ملک کی مفت ہیلپ لائن سے رابطہ کریں: امریکہ/کینیڈا 988 · برطانیہ 111 · یورپ 112 · آسٹریلیا 13 11 14۔'
+              : 'If you face acute panic or crisis, reach free confidential care in your country: USA & Canada: 988 · UK: NHS 111 · EU: 112 · Australia: 13 11 14.'}
           </p>
         </div>
 
-        <a
-          href="tel:03117786264"
+        <button
+          type="button"
+          onClick={onBack}
           className="px-5 py-3 rounded-xl bg-white text-[#58111A] hover:bg-amber-100 font-bold text-xs transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto cursor-pointer"
         >
           <PhoneCall className="w-4 h-4 text-rose-700" />
-          <span>{isUrdu ? 'کال کریں: 0311-7786264' : 'Call 0311-7786264'}</span>
-        </a>
+          <span>{isUrdu ? 'مرکزی ہیلتھ پورٹل دیکھیں' : 'Browse Global Care Hub'}</span>
+        </button>
       </div>
 
       {/* Bottom Cross Navigation */}

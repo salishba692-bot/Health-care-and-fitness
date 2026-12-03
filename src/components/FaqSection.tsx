@@ -35,8 +35,8 @@ export const FaqSection: React.FC = () => {
         </h1>
         <p className="text-sm text-[#6E5A54] max-w-xl mx-auto">
           {isUrdu
-            ? 'پاکستان کے 7 شہروں کے ایمرجنسی ہسپتال، ذیابیطس و بلڈ پریشر کی غذا اور ہیلتھ ٹریکنگ سے متعلق عام سوالات کے جوابات۔'
-            : 'Common queries regarding Pakistan emergency healthcare, personalized diabetes and hypertension diets, and vital tracking.'}
+            ? '11 عالمی ممالک کے ایمرجنسی ہسپتال، ذیابیطس و بلڈ پریشر کی غذا اور ہیلتھ ٹریکنگ سے متعلق عام سوالات کے جوابات۔'
+            : 'Common queries regarding global emergency healthcare across 11 countries, personalized diabetes and hypertension diets, and vital tracking.'}
         </p>
       </div>
 
@@ -100,12 +100,12 @@ export const FaqSection: React.FC = () => {
       {/* Need more guidance card */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-[#FAF0E6] to-[#F5EFEB] border border-[#DFCFC2] text-center space-y-2">
         <h4 className="font-serif text-base font-bold text-[#4A121A]">
-          {isUrdu ? 'کیا آپ کو پاکستان کے ہسپتالوں کے بارے میں مزید معلومات درکار ہیں؟' : 'Have a specific medical question about Pakistan hospitals?'}
+          {isUrdu ? 'کیا آپ کو عالمی ہسپتالوں کے بارے میں مزید معلومات درکار ہیں؟' : 'Have a specific medical question about global hospitals?'}
         </h4>
         <p className="text-xs text-[#78615A] max-w-lg mx-auto">
           {isUrdu
-            ? 'ہماری مصدقہ ہسپتال ڈائریکٹری 7 بڑے شہروں کے ایمرجنسی اور او پی ڈی ڈیسک کے براہِ راست فون نمبر فراہم کرتی ہے۔'
-            : 'Our verified hospital directory offers direct one-touch telephone links to emergency and OPD triage desks across 7 major cities.'}
+            ? 'ہماری مصدقہ ہسپتال ڈائریکٹری 11 عالمی ممالک کے ایمرجنسی اور او پی ڈی ڈیسک کے براہِ راست فون نمبر فراہم کرتی ہے۔'
+            : 'Our verified hospital directory offers direct one-touch telephone links to emergency and clinical desks across 11 global countries.'}
         </p>
       </div>
     </div>

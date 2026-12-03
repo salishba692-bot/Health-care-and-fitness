@@ -202,8 +202,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
     iconBg: 'bg-orange-100/80',
     titleEn: 'Heatstroke (Extreme Heat)',
     titleUr: 'لو لگنا / شدید گرمی (ہیٹ اسٹروک)',
-    summaryEn: 'Lower body temperature urgently—Pakistan summer heatstrokes are medical emergencies.',
-    summaryUr: 'پاکستان کی شدید گرمی میں لو لگنے پر مریض کے جسم کو فوری طور پر ٹھنڈا کریں۔',
+    summaryEn: 'Lower body temperature urgently—severe summer heatstrokes are life-threatening emergencies.',
+    summaryUr: 'شدید گرمی میں لو لگنے پر مریض کے جسم کو فوری طور پر ٹھنڈا کریں۔',
     stepsEn: [
       'Move the person out of the sun immediately into shade or an air-conditioned / fan-cooled room.',
       'Loosen outer clothing and sponge or spray the whole body continuously with cool water while fanning air.',
@@ -914,8 +914,8 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
           </h4>
           <p className="text-xs text-rose-100">
             {isUrdu
-              ? 'ہمارے WHO اے آئی میڈیکل کنسلٹنٹ سے سوال پوچھیں یا پاکستان کے 7 شہروں کے 24/7 ایمرجنسی ہسپتال دیکھیں۔'
-              : 'Ask our AI Medical Consultant in simple English or Urdu, or check 24/7 emergency hospitals in 7 Pakistani cities.'}
+              ? 'ہمارے WHO اے آئی میڈیکل کنسلٹنٹ سے سوال پوچھیں یا 11 عالمی ممالک کے 24/7 ایمرجنسی ہسپتال دیکھیں۔'
+              : 'Ask our AI Medical Consultant in simple English or Urdu, or check 24/7 emergency hospitals across 11 global countries.'}
           </p>
         </div>
 
