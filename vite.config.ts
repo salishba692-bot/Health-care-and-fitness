@@ -17,7 +17,7 @@ function vercelDomainSeoPlugin(): Plugin {
 
       if (!rawSiteUrl) return;
       const targetOrigin = rawSiteUrl.replace(/\/+$/, '');
-      const defaultOrigin = 'https://ais-pre-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app';
+      const defaultOrigin = 'https://health-care-and-fitness.vercel.app';
       const distDir = path.resolve(__dirname, 'dist');
 
       for (const fileName of ['sitemap.xml', 'robots.txt', 'index.html']) {

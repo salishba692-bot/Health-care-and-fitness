@@ -86,7 +86,7 @@ function getSafeBaseUrl(req: Request): string {
     const proto = req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production' ? 'https' : req.protocol || 'http';
     return `${proto}://${rawHost}`;
   }
-  return 'https://ais-pre-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app';
+  return 'https://health-care-and-fitness.vercel.app';
 }
 
 // Persistent JSON file storage for vitals metrics across server restarts

@@ -11,4 +11,4 @@ Allow: /
 Disallow: /api/
 
 # CareHub Global Health Portal Sitemap
-Sitemap: https://ais-pre-3i3qpvwxfykjdutwajqb74-880748617521.asia-east1.run.app/sitemap.xml
+Sitemap: https://health-care-and-fitness.vercel.app/sitemap.xml
