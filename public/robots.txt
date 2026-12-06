@@ -10,5 +10,38 @@ User-agent: Bingbot
 Allow: /
 Disallow: /api/
 
-# CareHub Global Health Portal Sitemap
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+
+User-agent: Anthropic-AI
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+
+# CareHub Global Health Portal Sitemap & AI Index
 Sitemap: https://health-care-and-fitness.vercel.app/sitemap.xml
+# LLMs Summary: https://health-care-and-fitness.vercel.app/llms.txt

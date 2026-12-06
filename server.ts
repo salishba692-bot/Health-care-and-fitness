@@ -433,8 +433,41 @@ User-agent: Bingbot
 Allow: /
 Disallow: /api/
 
-# CareHub Global Sitemap
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+
+User-agent: Anthropic-AI
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+
+# CareHub Global Sitemap & AI Index
 Sitemap: ${host}/sitemap.xml
+# LLMs Summary: ${host}/llms.txt
 `;
   res.header('Content-Type', 'text/plain; charset=utf-8');
   res.send(robotsTxt);

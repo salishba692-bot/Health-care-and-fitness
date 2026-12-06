@@ -1,0 +1,39 @@
+# CareHub Global – WHO Health Hub, Hospitals & AI Medical Guide
+
+> Canonical URL: https://health-care-and-fitness.vercel.app/
+> Languages: English & Urdu (Bilingual)
+> Clinical Alignment: World Health Organization (WHO), CDC, NHS, and AHA guidelines
+
+## Overview
+CareHub Global is a free, international healthcare awareness, hospital directory, and preventive wellness web platform. It helps users find accredited hospitals across 11 countries, explore psychological disorders and chronic diseases, analyze common blood test values, track daily vitals against WHO benchmarks, and get structured AI medical guidance.
+
+## Core Pages & URLs
+- Home: https://health-care-and-fitness.vercel.app/
+- Global Hospital Directory (50 Verified Hospitals across 11 Countries): https://health-care-and-fitness.vercel.app/hospitals
+- AI Medical Consultant (24/7 WHO-Aligned Guidance): https://health-care-and-fitness.vercel.app/ai-consult
+- WHO Vitals & Health Dashboard (BP, Glucose, Weight, Heart Rate, Hydration): https://health-care-and-fitness.vercel.app/dashboard
+- Lab Report Checker, WHO BMI & Calorie Tools: https://health-care-and-fitness.vercel.app/tools
+- First Aid Emergency Guide (Burns, Choking, CPR, Strokes): https://health-care-and-fitness.vercel.app/first-aid
+- Disease Encyclopedia (12 Major Conditions): https://health-care-and-fitness.vercel.app/diseases
+- Clinical Nutrition & Medical Diets (Diabetes, DASH, Heart Health): https://health-care-and-fitness.vercel.app/nutrition
+- Daily WHO Fitness Exercises & Skincare Routines: https://health-care-and-fitness.vercel.app/exercises
+- Clinical Articles & Preventive Health Guides: https://health-care-and-fitness.vercel.app/articles
+- Happiness & Mental Wellbeing Index: https://health-care-and-fitness.vercel.app/happiness
+- Stress Relief & Breathing Protocols: https://health-care-and-fitness.vercel.app/stress
+- Frequently Asked Questions: https://health-care-and-fitness.vercel.app/faq
+- Terms of Use: https://health-care-and-fitness.vercel.app/terms
+- Privacy Policy: https://health-care-and-fitness.vercel.app/privacy
+
+## Psychological Disorders Guides
+- Obsessive-Compulsive Disorder (OCD): https://health-care-and-fitness.vercel.app/disorders/ocd
+- Autism Spectrum Disorder (ASD): https://health-care-and-fitness.vercel.app/disorders/autism
+- Attention-Deficit/Hyperactivity Disorder (ADHD): https://health-care-and-fitness.vercel.app/disorders/adhd
+- Schizophrenia: https://health-care-and-fitness.vercel.app/disorders/schizophrenia
+- Major Depressive Disorder (Depression): https://health-care-and-fitness.vercel.app/disorders/depression
+- Generalized Anxiety Disorder (GAD): https://health-care-and-fitness.vercel.app/disorders/gad
+
+## Covered Global Countries (50+ Hospitals)
+United States, United Kingdom, Canada, Germany, Switzerland, United Arab Emirates, Saudi Arabia, Singapore, Australia, Japan, and Pakistan.
+
+## Sitemap
+- XML Sitemap: https://health-care-and-fitness.vercel.app/sitemap.xml

@@ -47,11 +47,18 @@
         { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" }
       ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=3600" }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|sitemap\\.xml|robots\\.txt|carehub-logo\\.jpg|favicon\\.ico).*)",
+      "source": "/((?!api/|assets/|sitemap\\.xml|robots\\.txt|llms\\.txt|carehub-logo\\.jpg|carehub-pinterest-poster\\.jpg|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]
