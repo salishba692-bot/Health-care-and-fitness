@@ -38,6 +38,7 @@ export const DailyCareTracker: React.FC = () => {
 
   const [newMedName, setNewMedName] = useState('');
   const [newMedTiming, setNewMedTiming] = useState<'Morning' | 'Afternoon' | 'Night'>('Morning');
+  const [medError, setMedError] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -61,16 +62,30 @@ export const DailyCareTracker: React.FC = () => {
 
   const addMed = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newMedName.trim()) return;
+    const cleaned = newMedName.trim();
+    if (cleaned.length < 2 || cleaned.length > 80) {
+      setMedError(
+        isUrdu
+          ? 'براہ کرم دوا کا درست نام درج کریں (کم از کم 2 اور زیادہ سے زیادہ 80 حروف)۔'
+          : 'Please enter a valid medicine name (between 2 and 80 characters).'
+      );
+      return;
+    }
+    setMedError(null);
     setMeds(prev => [
       ...prev,
-      { id: `med-${Date.now()}`, name: newMedName.trim(), timing: newMedTiming, taken: false }
+      { id: `med-${Date.now()}`, name: cleaned, timing: newMedTiming, taken: false }
     ]);
     setNewMedName('');
   };
 
   const removeMed = (id: string) => {
     setMeds(prev => prev.filter(m => m.id !== id));
+  };
+
+  const timingLabel = (timing: 'Morning' | 'Afternoon' | 'Night') => {
+    if (!isUrdu) return timing;
+    return timing === 'Morning' ? 'صبح' : timing === 'Afternoon' ? 'دوپہر' : 'رات';
   };
 
   const takenCount = meds.filter(m => m.taken).length;
@@ -108,30 +123,50 @@ export const DailyCareTracker: React.FC = () => {
         </div>
 
         {/* Add Med Form */}
-        <form onSubmit={addMed} className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            value={newMedName}
-            onChange={(e) => setNewMedName(e.target.value)}
-            placeholder={isUrdu ? 'نئی دوا شامل کریں (مثلاً Glucophage 500mg)' : 'Add medicine (e.g. Glucophage 500mg)'}
-            className="flex-1 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
-          />
-          <select
-            value={newMedTiming}
-            onChange={(e) => setNewMedTiming(e.target.value as 'Morning' | 'Afternoon' | 'Night')}
-            className="px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs font-semibold text-[#4A121A]"
-          >
-            <option value="Morning">{isUrdu ? 'صبح' : 'Morning'}</option>
-            <option value="Afternoon">{isUrdu ? 'دوپہر' : 'Afternoon'}</option>
-            <option value="Night">{isUrdu ? 'رات' : 'Night'}</option>
-          </select>
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-xl bg-[#722F37] hover:bg-[#58111A] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isUrdu ? 'شامل کریں' : 'Add'}</span>
-          </button>
+        <form onSubmit={addMed} className="space-y-2" noValidate>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <label htmlFor="new-med-name" className="sr-only">
+              {isUrdu ? 'نئی دوا کا نام' : 'New medicine name'}
+            </label>
+            <input
+              id="new-med-name"
+              type="text"
+              maxLength={80}
+              value={newMedName}
+              onChange={(e) => {
+                setNewMedName(e.target.value);
+                if (medError) setMedError(null);
+              }}
+              placeholder={isUrdu ? 'نئی دوا شامل کریں (مثلاً Glucophage 500mg)' : 'Add medicine (e.g. Glucophage 500mg)'}
+              aria-invalid={!!medError}
+              className="flex-1 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
+            />
+            <label htmlFor="new-med-timing" className="sr-only">
+              {isUrdu ? 'دوا کا وقت' : 'Dose timing'}
+            </label>
+            <select
+              id="new-med-timing"
+              value={newMedTiming}
+              onChange={(e) => setNewMedTiming(e.target.value as 'Morning' | 'Afternoon' | 'Night')}
+              className="px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#D9C4B5] text-xs font-semibold text-[#4A121A]"
+            >
+              <option value="Morning">{isUrdu ? 'صبح' : 'Morning'}</option>
+              <option value="Afternoon">{isUrdu ? 'دوپہر' : 'Afternoon'}</option>
+              <option value="Night">{isUrdu ? 'رات' : 'Night'}</option>
+            </select>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#722F37] hover:bg-[#58111A] text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{isUrdu ? 'شامل کریں' : 'Add'}</span>
+            </button>
+          </div>
+          {medError && (
+            <p role="alert" className="text-[11px] font-semibold text-rose-700">
+              {medError}
+            </p>
+          )}
         </form>
 
         {/* Checklist */}
@@ -139,7 +174,16 @@ export const DailyCareTracker: React.FC = () => {
           {meds.map((med) => (
             <div
               key={med.id}
+              role="checkbox"
+              aria-checked={med.taken}
+              tabIndex={0}
               onClick={() => toggleMed(med.id)}
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                  e.preventDefault();
+                  toggleMed(med.id);
+                }
+              }}
               className={`p-3 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                 med.taken
                   ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
@@ -157,7 +201,7 @@ export const DailyCareTracker: React.FC = () => {
                     {med.name}
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#722F37]">
-                    {med.timing}
+                    {timingLabel(med.timing)}
                   </span>
                 </div>
               </div>
@@ -169,7 +213,7 @@ export const DailyCareTracker: React.FC = () => {
                   removeMed(med.id);
                 }}
                 className="p-1.5 text-[#8C766F] hover:text-rose-700 rounded-lg cursor-pointer shrink-0"
-                aria-label="Remove medicine"
+                aria-label={isUrdu ? `${med.name} حذف کریں` : `Remove ${med.name}`}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -206,7 +250,7 @@ export const DailyCareTracker: React.FC = () => {
               <span>{glasses} / 10 {isUrdu ? 'گلاس (250ml)' : 'glasses (250ml)'}</span>
               <span>{waterPercent}%</span>
             </div>
-            <div className="w-full h-3 bg-[#FAF7F2] rounded-full overflow-hidden border border-[#E8DDD2]">
+            <div className="w-full h-3 bg-[#FAF7F2] rounded-full overflow-hidden border border-[#E8DDD2]" role="progressbar" aria-valuenow={waterPercent} aria-valuemin={0} aria-valuemax={100}>
               <div
                 className="h-full bg-gradient-to-r from-blue-500 to-cyan-500 transition-all duration-300"
                 style={{ width: `${waterPercent}%` }}
@@ -223,6 +267,8 @@ export const DailyCareTracker: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => setGlasses(idx + 1)}
+                  aria-pressed={filled}
+                  aria-label={isUrdu ? `${idx + 1} گلاس پانی` : `Log ${idx + 1} glass${idx === 0 ? '' : 'es'} of water`}
                   className={`py-2 sm:py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer flex flex-col items-center justify-center ${
                     filled
                       ? 'bg-blue-50 border-blue-300 text-blue-800 shadow-2xs'

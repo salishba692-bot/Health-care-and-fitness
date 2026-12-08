@@ -5,14 +5,17 @@ import { WhoCalculatorsSuite } from './WhoCalculatorsSuite';
 import { DailyCareTracker } from './DailyCareTracker';
 import { VaccinationScheduleSection } from './VaccinationScheduleSection';
 import { useLanguage } from '../context/LanguageContext';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface ClinicalToolsHubProps {
   onAskAiWithLabReport?: (summaryPrompt: string) => void;
+  onNavigateTab?: (tab: string) => void;
   initialSubTab?: 'labs' | 'calculators' | 'tracker' | 'epi';
 }
 
 export const ClinicalToolsHub: React.FC<ClinicalToolsHubProps> = ({
   onAskAiWithLabReport,
+  onNavigateTab,
   initialSubTab = 'labs'
 }) => {
   const { isUrdu } = useLanguage();
@@ -69,6 +72,13 @@ export const ClinicalToolsHub: React.FC<ClinicalToolsHubProps> = ({
         {subTab === 'tracker' && <DailyCareTracker />}
         {subTab === 'epi' && <VaccinationScheduleSection />}
       </div>
+
+      {/* Clinical Sources & Disclaimer */}
+      <MedicalSourcesDisclaimer
+        topic={subTab === 'labs' || subTab === 'calculators' ? 'labs' : 'general'}
+        onNavigateTab={onNavigateTab}
+        compact
+      />
     </div>
   );
 };

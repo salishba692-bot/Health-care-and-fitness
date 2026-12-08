@@ -14,6 +14,7 @@ import { Article } from '../types';
 import { ARTICLES_DATA } from '../data/articlesData';
 import { useLanguage } from '../context/LanguageContext';
 import { getTranslatedArticle } from '../data/urduTranslations';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface ArticleDetailPageProps {
   article: Article;
@@ -158,6 +159,9 @@ export const ArticleDetailPage: React.FC<ArticleDetailPageProps> = ({
           </span>
         ))}
       </div>
+
+      {/* Verified Clinical Sources & Disclaimer */}
+      <MedicalSourcesDisclaimer topic="general" onNavigateTab={onNavigateTab} />
 
       {/* Related Articles Showcase */}
       <div className="pt-6 border-t border-[#E8DDD2] space-y-4">

@@ -46,8 +46,18 @@ export const Navbar: React.FC<NavbarProps> = ({
         setWellnessDropdownOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setWellnessDropdownOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const primaryNavItems = [
@@ -176,6 +186,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             {/* Wellness & WHO Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button
+                type="button"
+                aria-expanded={wellnessDropdownOpen}
+                aria-haspopup="true"
                 onClick={() => setWellnessDropdownOpen(prev => !prev)}
                 className={`flex items-center space-x-1 px-2.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   isWellnessActive
@@ -189,7 +202,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
 
               {wellnessDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#DFCFC2] p-2 space-y-1 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div role="menu" className="absolute right-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-[#DFCFC2] p-2 space-y-1 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                   {wellnessItems.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeTab === item.id;
@@ -248,9 +261,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile & Tablet Hamburger Menu Toggle */}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="xl:hidden p-2 rounded-lg text-[#5A453F] hover:bg-[#EDE4DC] transition-colors cursor-pointer"
-              aria-label="Toggle Navigation Menu"
+              aria-label={mobileMenuOpen ? (isUrdu ? 'مینو بند کریں' : 'Close navigation menu') : (isUrdu ? 'مینو کھولیں' : 'Open navigation menu')}
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-5 h-5 sm:w-6 sm:h-6" /> : <Menu className="w-5 h-5 sm:w-6 sm:h-6" />}
             </button>

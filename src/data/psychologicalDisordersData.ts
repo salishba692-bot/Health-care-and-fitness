@@ -781,7 +781,7 @@ export const PSYCHOLOGICAL_DISORDERS_DATA: PsychologicalDisorder[] = [
           ur: 'سی بی ٹی (CBTp) کے ذریعے مریض سے بحث کیے بغیر اسے حقیقت پرکھنے اور خوف کم کرنے کے پرسکون طریقے سکھائے جاتے ہیں۔'
         },
         {
-          en: 'Family Psychoeducation empowers Pakistani families to spot early sleep loss and support gentle daily routines instead of criticism.',
+          en: 'Family Psychoeducation empowers families worldwide to spot early sleep loss and support gentle daily routines instead of criticism.',
           ur: 'خاندانی آگاہی پروگرام گھر والوں کو سکھاتے ہیں کہ تنقید کے بجائے نرمی سے نیند اور دوا کا خیال رکھ کر دورے کو کیسے روکا جائے۔'
         }
       ],
@@ -992,8 +992,8 @@ export const PSYCHOLOGICAL_DISORDERS_DATA: PsychologicalDisorder[] = [
         }
       ],
       whenToSeekUrgentHelp: {
-        en: 'URGENT: If anyone expresses suicidal thoughts, self-harm urges, or says "everyone would be better off without me," do not leave them alone—call Umang 0311-7786264, Rescue 1122, or go to an ER immediately.',
-        ur: 'فوری انتباہ: اگر کوئی خودکشی یا خود کو نقصان پہنچانے کی بات کرے تو اسے اکیلا نہ چھوڑیں؛ فوراً امنگ ہیلپ لائن 0311-7786264، ریسکیو 1122 یا ہسپتال کی ایمرجنسی سے رابطہ کریں۔'
+        en: 'URGENT: If anyone expresses suicidal thoughts, self-harm urges, or says "everyone would be better off without me," do not leave them alone—call your local crisis or emergency helpline immediately (988 in US/Canada, NHS 111 in UK, 112 in Europe, 13 11 14 in Australia, 1122, or go to the nearest ER).',
+        ur: 'فوری انتباہ: اگر کوئی خودکشی یا خود کو نقصان پہنچانے کی بات کرے تو اسے اکیلا نہ چھوڑیں؛ فوراً اپنے ملک کی ایمرجنسی یا ذہنی صحت ہیلپ لائن (988 / 999 / 112 / 1122) پر کال کریں یا قریبی ہسپتال کی ایمرجنسی سے رابطہ کریں۔'
       }
     }
   },

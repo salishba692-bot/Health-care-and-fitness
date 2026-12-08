@@ -14,7 +14,7 @@ interface EpiDose {
 const EPI_SCHEDULE: EpiDose[] = [
   {
     id: 'epi-birth',
-    ageEn: 'At Birth (پیدائش کے فوراً بعد)',
+    ageEn: 'At Birth (Immediate)',
     ageUr: 'پیدائش کے وقت',
     vaccines: 'BCG + OPV-0 + Hep-B (Birth Dose)',
     preventsEn: 'Tuberculosis (TB), Polio, Hepatitis B transmission',
@@ -22,7 +22,7 @@ const EPI_SCHEDULE: EpiDose[] = [
   },
   {
     id: 'epi-6w',
-    ageEn: '6 Weeks (ڈیڑھ ماہ)',
+    ageEn: '6 Weeks',
     ageUr: '6 ہفتے (ڈیڑھ ماہ)',
     vaccines: 'Penta-1 + PCV-1 + Rota-1 + OPV-1',
     preventsEn: 'Diphtheria, Pertussis, Tetanus, Pneumonia & Rotavirus Diarrhea',
@@ -30,7 +30,7 @@ const EPI_SCHEDULE: EpiDose[] = [
   },
   {
     id: 'epi-10w',
-    ageEn: '10 Weeks (اڑھائی ماہ)',
+    ageEn: '10 Weeks',
     ageUr: '10 ہفتے (اڑھائی ماہ)',
     vaccines: 'Penta-2 + PCV-2 + Rota-2 + OPV-2',
     preventsEn: 'Second booster for Pneumonia, Diarrhea & 5-in-1 childhood diseases',
@@ -38,7 +38,7 @@ const EPI_SCHEDULE: EpiDose[] = [
   },
   {
     id: 'epi-14w',
-    ageEn: '14 Weeks (ساڑھے تین ماہ)',
+    ageEn: '14 Weeks',
     ageUr: '14 ہفتے (ساڑھے تین ماہ)',
     vaccines: 'Penta-3 + PCV-3 + IPV-1 + OPV-3',
     preventsEn: 'Injectable & Oral Polio immunity + Full Pentavalent protection',
@@ -46,7 +46,7 @@ const EPI_SCHEDULE: EpiDose[] = [
   },
   {
     id: 'epi-9m',
-    ageEn: '9 Months (نو ماہ)',
+    ageEn: '9 Months',
     ageUr: '9 ماہ',
     vaccines: 'Measles-Rubella (MR-1) + Typhoid (TCV) + IPV-2',
     preventsEn: 'Measles, Rubella & Drug-Resistant Typhoid Fever (recommended in endemic areas)',
@@ -54,7 +54,7 @@ const EPI_SCHEDULE: EpiDose[] = [
   },
   {
     id: 'epi-15m',
-    ageEn: '15 Months (پندرہ ماہ)',
+    ageEn: '15 Months',
     ageUr: '15 ماہ',
     vaccines: 'Measles-Rubella (MR-2 Booster)',
     preventsEn: 'Lifelong immunity against Measles outbreaks',
@@ -115,7 +115,16 @@ export const VaccinationScheduleSection: React.FC = () => {
           return (
             <div
               key={item.id}
+              role="checkbox"
+              aria-checked={done}
+              tabIndex={0}
               onClick={() => toggleDose(item.id)}
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') {
+                  e.preventDefault();
+                  toggleDose(item.id);
+                }
+              }}
               className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                 done
                   ? 'bg-emerald-50/70 border-emerald-200'

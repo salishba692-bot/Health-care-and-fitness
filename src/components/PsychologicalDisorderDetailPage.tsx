@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { PsychologicalDisorder, PSYCHOLOGICAL_DISORDERS_DATA } from '../data/psychologicalDisordersData';
 import { useLanguage } from '../context/LanguageContext';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface PsychologicalDisorderDetailPageProps {
   disorder: PsychologicalDisorder;
@@ -406,6 +407,9 @@ export const PsychologicalDisorderDetailPage: React.FC<PsychologicalDisorderDeta
           </button>
         </div>
       </section>
+
+      {/* Verified Mental Health Sources & Disclaimer */}
+      <MedicalSourcesDisclaimer topic="mental" onNavigateTab={onNavigateTab} />
 
       {/* Switcher Strip: Explore Other Psychological Disorders */}
       <section className="pt-4 border-t border-[#E8DDD2] space-y-4">

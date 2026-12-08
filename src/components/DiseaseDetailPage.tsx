@@ -19,6 +19,7 @@ import { Disease, Hospital } from '../types';
 import { HOSPITALS_DATA } from '../data/hospitalsData';
 import { useLanguage } from '../context/LanguageContext';
 import { CITY_URDU, COUNTRY_URDU, DISEASE_CATEGORY_URDU, getTranslatedDisease, SEVERITY_URDU } from '../data/urduTranslations';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface DiseaseDetailPageProps {
   disease: Disease;
@@ -136,8 +137,8 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
             <AlertTriangle className="w-5 h-5 text-rose-600 animate-pulse" />
             <span>
               {isUrdu
-                ? 'فوری ہنگامی خطرے کی علامات (1122 پر کال کریں یا ایمرجنسی جائیں)'
-                : 'Immediate Emergency Warning Signs (Call 1122 or Proceed to ER)'}
+                ? 'فوری ہنگامی خطرے کی علامات (اپنے ملک کے ایمرجنسی نمبر 911 / 999 / 112 / 1122 پر کال کریں یا ایمرجنسی جائیں)'
+                : 'Immediate Emergency Warning Signs (Call Local ER 911 / 999 / 112 / 1122 or Go to Emergency)'}
             </span>
           </div>
           <ul className="text-xs sm:text-sm text-rose-950 space-y-1.5 pl-1">
@@ -399,6 +400,9 @@ export const DiseaseDetailPage: React.FC<DiseaseDetailPageProps> = ({
             ))}
           </div>
         </div>
+
+        {/* Verified Medical Sources & Disclaimer */}
+        <MedicalSourcesDisclaimer topic="disease" onNavigateTab={onNavigateTab} />
 
       </div>
 

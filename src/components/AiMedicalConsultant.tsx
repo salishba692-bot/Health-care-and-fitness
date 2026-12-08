@@ -16,11 +16,14 @@ import {
   User
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface AiMedicalConsultantProps {
   onNavigateToHospitals?: (city?: string) => void;
   onNavigateToDiseases?: () => void;
   onNavigateToNutrition?: () => void;
+  onOpenEmergencyModal?: () => void;
+  onNavigateTab?: (tab: string) => void;
   initialPrompt?: string;
   onConsumeInitialPrompt?: () => void;
 }
@@ -32,9 +35,14 @@ interface ChatMessage {
   timestamp: string;
 }
 
+const RED_FLAG_PATTERN =
+  /\b(chest pain|heart attack|can'?t breathe|cannot breathe|shortness of breath|difficulty breathing|stroke|facial droop|slurred speech|suicid|self-harm|kill myself|overdose|unconscious|seizure|severe bleeding|coughing blood|anaphylaxis|choking)\b|سینے میں درد|دل کا دورہ|سانس|فالج|خودکشی|بے ہوش|شدید خون/i;
+
 export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
   onNavigateToHospitals,
   onNavigateToNutrition,
+  onOpenEmergencyModal,
+  onNavigateTab,
   initialPrompt,
   onConsumeInitialPrompt
 }) => {
@@ -43,6 +51,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [redFlagTriggered, setRedFlagTriggered] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
   const lastAutoPromptRef = useRef<string | null>(null);
@@ -67,7 +76,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
         { text: 'ہائی بلڈ پریشر کا گھریلو کنٹرول، پرہیز اور مستند ادویات', label: 'بلڈ پریشر کنٹرول' },
         { text: 'ڈینگی بخار کی خطرناک علامات اور پلیٹ لیٹس بڑھانے کا طریقہ', label: 'ڈینگی بخار پروٹوکول' },
         { text: 'ہائی کولیسٹرول اور دل کی شریانوں کی تنگی سے بچاؤ کی غذا', label: 'کولیسٹرول اور دل' },
-        { text: 'شوگر اور بلڈ پریشر کے مریض کے لیے روزانہ کا دیسی ڈائٹ پلان', label: 'اردو: دیسی ڈائٹ پلان' },
+        { text: 'شوگر اور بلڈ پریشر کے مریض کے لیے روزانہ کا متوازن ڈائٹ پلان', label: 'اردو: متوازن ڈائٹ پلان' },
         { text: 'شدید ذہنی دباؤ، گھبراہٹ اور اینگزائٹی کم کرنے کے طریقے', label: 'ذہنی سکون / اینگزائٹی' }
       ]
     : [
@@ -75,8 +84,8 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
         { text: 'High blood pressure (Hypertension) home control and medicines', label: 'Hypertension Management' },
         { text: 'Dengue fever warning signs and platelet recovery protocol', label: 'Dengue Fever Protocol' },
         { text: 'High cholesterol and heart blockage prevention diet', label: 'Cholesterol & Heart' },
-        { text: 'Sugar or BP ke mareez ke lie rozana ki diet plan in Urdu', label: 'Urdu: Diet Plan' },
-        { text: 'Depression and severe anxiety somatic release techniques', label: 'Mental Calm / Anxiety' }
+        { text: 'Balanced daily meal plan for diabetes and high blood pressure', label: 'Daily Meal Plan' },
+        { text: 'Depression and severe anxiety calming techniques', label: 'Mental Calm / Anxiety' }
       ];
 
   const followUpPrompts = isUrdu
@@ -87,15 +96,35 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
         'کب ایمرجنسی ہسپتال جانا ضروری ہے؟'
       ]
     : [
-        'Is ke side effects aur precautions kya hain?',
-        'Healthy home parhez aur balanced diet batayein',
-        'Kaunse blood tests karwane chahiye?',
-        'Kab emergency hospital jana zaroori hai?'
+        'What are the key precautions and common side effects?',
+        'What daily foods and home habits help recovery?',
+        'Which diagnostic blood tests do doctors usually check?',
+        'What red-flag symptoms require emergency hospital care?'
       ];
 
   const handleConsult = async (queryText?: string) => {
     const textToSubmit = (queryText ?? query).trim();
-    if (!textToSubmit || loading) return;
+    if (loading) return;
+    if (textToSubmit.length < 2) {
+      setError(
+        isUrdu
+          ? 'براہ کرم کم از کم 2 حروف پر مشتمل واضح طبی سوال درج کریں۔'
+          : 'Please enter a valid health question (at least 2 characters).'
+      );
+      return;
+    }
+    if (textToSubmit.length > 1200) {
+      setError(
+        isUrdu
+          ? 'آپ کا سوال 1200 حروف کی حد سے زیادہ ہے؛ براہ کرم سوال مختصر کریں۔'
+          : 'Your question exceeds 1,200 characters. Please shorten it slightly.'
+      );
+      return;
+    }
+
+    if (RED_FLAG_PATTERN.test(textToSubmit)) {
+      setRedFlagTriggered(true);
+    }
 
     const userMsg: ChatMessage = {
       id: `msg-u-${Date.now()}`,
@@ -150,6 +179,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
   const handleResetChat = () => {
     setMessages([]);
     setError(null);
+    setRedFlagTriggered(false);
     setQuery('');
   };
 
@@ -354,13 +384,46 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
               ))}
             </div>
 
+            {redFlagTriggered && (
+              <div
+                role="alert"
+                className="p-4 sm:p-5 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-950 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-wider text-rose-800">
+                    <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+                    <span>
+                      {isUrdu
+                        ? 'فوری ہنگامی طبی و ذہنی صحت انتباہ'
+                        : 'Urgent Emergency & Crisis Safety Alert'}
+                    </span>
+                  </div>
+                  {onOpenEmergencyModal && (
+                    <button
+                      type="button"
+                      onClick={onOpenEmergencyModal}
+                      className="px-3.5 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <PhoneCall className="w-3.5 h-3.5" />
+                      <span>{isUrdu ? 'عالمی ایمرجنسی نمبرز دیکھیں' : 'Open Global Emergency Hotlines'}</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs leading-relaxed">
+                  {isUrdu
+                    ? 'آپ کے پیغام میں ہنگامی یا خطرناک علامات (مثلاً سینے کا درد، سانس کی دشواری، فالج، یا خود کو نقصان پہنچانے کا خطرہ) کا ذکر ہے۔ اے آئی چیٹ ایمرجنسی مدد کا متبادل نہیں ہے — براہ کرم فوراً اپنے ملک کے ایمرجنسی نمبر (911 / 999 / 112 / 988 / 1122 / 000) پر کال کریں یا قریبی ہسپتال ایمرجنسی جائیں۔'
+                    : 'Your message mentions urgent red-flag symptoms (such as chest pain, breathing trouble, stroke signs, or crisis distress). Do not wait for an AI reply—call your local emergency or crisis hotline immediately (911, 999, 112, 988, 1122, 000, or 119) or go to the nearest emergency department.'}
+                </p>
+              </div>
+            )}
+
             <div className="bg-amber-50 rounded-2xl p-3.5 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-amber-900">
                 <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                 <span>
                   {isUrdu
-                    ? <><strong>طبی انتباہ:</strong> کوئی بھی دوا شروع کرنے سے پہلے PMDC رجسٹرڈ ڈاکٹر سے خوراک کی تصدیق ضرور کروائیں۔</>
-                    : <><strong>Medical Disclaimer:</strong> Verify prescribed dosages with a PMDC-registered physician before starting medication.</>}
+                    ? <><strong>طبی انتباہ:</strong> کوئی بھی دوا شروع کرنے یا تبدیل کرنے سے پہلے مستند ڈاکٹر سے خوراک کی تصدیق ضرور کروائیں۔</>
+                    : <><strong>Medical Safety Notice:</strong> This AI provides WHO-aligned educational guidance only—always verify diagnosis and medication doses with a licensed physician.</>}
                 </span>
               </div>
 
@@ -382,16 +445,17 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
                     className="px-3 py-1.5 rounded-lg bg-[#722F37] text-white font-bold hover:bg-[#58111A] transition-colors cursor-pointer text-xs flex items-center gap-1"
                   >
                     <MapPin className="w-3.5 h-3.5 text-amber-200" />
-                    <span>{isUrdu ? '7 شہروں کے ہسپتال' : '7-City Hospitals'}</span>
+                    <span>{isUrdu ? '11 ممالک کے ہسپتال' : '11-Country Hospitals'}</span>
                   </button>
                 )}
-                <a
-                  href="tel:1122"
+                <button
+                  type="button"
+                  onClick={() => onOpenEmergencyModal?.()}
                   className="px-3 py-1.5 rounded-lg bg-rose-700 text-white font-bold hover:bg-rose-800 transition-colors cursor-pointer text-xs flex items-center gap-1"
                 >
                   <PhoneCall className="w-3 h-3 text-amber-200" />
-                  <span>{isUrdu ? 'ریسکیو 1122' : 'Rescue 1122'}</span>
-                </a>
+                  <span>{isUrdu ? 'ایمرجنسی نمبرز' : 'Emergency Hotlines'}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -417,9 +481,17 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
           className="space-y-3"
         >
           <div className="relative">
+            <label htmlFor="ai-medical-query" className="sr-only">
+              {isUrdu ? 'اپنا طبی سوال لکھیں' : 'Enter your health or symptom question'}
+            </label>
             <textarea
+              id="ai-medical-query"
+              maxLength={1200}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (error) setError(null);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -429,7 +501,7 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
               placeholder={messages.length === 0
                 ? (isUrdu
                     ? 'کسی بھی بیماری، علامات، دوا یا خوراک کے بارے میں سوال پوچھیں (مثلاً: شوگر یا ہائی بلڈ پریشر کا WHO کے مطابق علاج)...'
-                    : "Ask about any disease, diagnosis, symptoms, exact treatment, medicines, or diet (e.g. 'WHO guidelines for Type 2 Diabetes' ya 'High BP ka sahi ilaj aur parhez')...")
+                    : "Ask about any condition, symptoms, common medicines, or diet (e.g. 'WHO guidelines for Type 2 Diabetes' or 'How to manage high blood pressure')...")
                 : (isUrdu
                     ? 'اسی مشاورت میں مزید سوال پوچھیں (بھیجنے کے لیے Enter دبائیں)...'
                     : "Ask a follow-up question in the same consultation (Press Enter to send)...")
@@ -437,6 +509,9 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
               rows={3}
               className="w-full p-4 rounded-2xl bg-[#FAF7F2] border border-[#D9C4B5] text-sm text-[#3E1B15] placeholder:text-[#9B8881] focus:outline-hidden focus:ring-2 focus:ring-[#722F37] focus:bg-white resize-y transition-all"
             />
+            <div className="mt-1 flex justify-end text-[11px] text-[#78615A]">
+              <span>{query.length} / 1200</span>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -445,13 +520,13 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
               <span>
                 {isUrdu
                   ? 'ورلڈ ہیلتھ آرگنائزیشن (WHO)، CDC اور NHS گائیڈلائنز کے عین مطابق'
-                  : 'Follows WHO, CDC & NHS Global Guidelines'}
+                  : 'Aligned with WHO, CDC & NHS Global Clinical Guidelines'}
               </span>
             </div>
 
             <button
               type="submit"
-              disabled={loading || !query.trim()}
+              disabled={loading || query.trim().length < 2}
               className="px-6 py-3 rounded-xl bg-[#722F37] hover:bg-[#58111A] text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
@@ -474,6 +549,9 @@ export const AiMedicalConsultant: React.FC<AiMedicalConsultantProps> = ({
           </div>
         </form>
       </div>
+
+      {/* Verified Clinical Sources & Disclaimer */}
+      <MedicalSourcesDisclaimer topic="general" onNavigateTab={onNavigateTab} />
 
       {/* WHO Guidelines Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">

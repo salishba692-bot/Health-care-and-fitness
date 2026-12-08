@@ -207,7 +207,7 @@ export const DISEASES_DATA: Disease[] = [
       ]
     },
     emergencyWarningSigns: [
-      'Crushing chest pressure radiating to the left arm or jaw with cold sweats — CALL 1122 / 911 / NICVD EMERGENCY IMMEDIATELY. Chew 300 mg of non-coated Aspirin.'
+      'Crushing chest pressure radiating to the left arm or jaw with cold sweats — CALL LOCAL EMERGENCY SERVICES (911 / 999 / 112 / 1122 / 000) IMMEDIATELY. Unless allergic, chew 300 mg non-coated Aspirin if advised by paramedics.'
     ],
     dietaryRecommendations: {
       recommended: ['Wild salmon, mackerel, sardines (Omega-3 fatty acids)', 'Extra virgin olive oil', 'Oats, barley (beta-glucan soluble fiber)', 'Walnuts, almonds, chia seeds'],

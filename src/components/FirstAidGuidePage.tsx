@@ -28,6 +28,7 @@ import {
   X
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { MedicalSourcesDisclaimer } from './MedicalSourcesDisclaimer';
 
 interface FirstAidGuidePageProps {
   onBack: () => void;
@@ -87,7 +88,7 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'زخم پر براہِ راست برف نہ رکھیں اور بننے والے آبلے (چھالے) نہ پھوڑیں۔'
     ],
     call1122En: 'Seek medical help if the burn is larger than your palm, is deep/white, or is on the face, hands, feet, joints, or caused by electricity/chemicals.',
-    call1122Ur: 'اگر زخم ہتھیلی سے بڑا ہو، چہرے، ہاتھوں، پاؤں یا جوڑوں پر ہو، یا کرنٹ/کیمیکل سے جلا ہو تو فوراً 1122 یا ہسپتال جائیں۔'
+    call1122Ur: 'اگر زخم ہتھیلی سے بڑا ہو، چہرے، ہاتھوں، پاؤں یا جوڑوں پر ہو، یا کرنٹ/کیمیکل سے جلا ہو تو فوراً ایمرجنسی یا ہسپتال جائیں۔'
   },
   {
     id: 'choking',
@@ -121,8 +122,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'بغیر دیکھے منہ میں انگلی ڈال کر چیز نکالنے کی کوشش نہ کریں، اس سے چیز مزید اندر جا سکتی ہے۔',
       'سانس رکنے کی حالت میں پانی یا روٹی کا نوالہ ہرگز نہ کھلائیں۔'
     ],
-    call1122En: 'Call Rescue 1122 immediately if choking lasts more than 30 seconds or the person turns pale/unconscious.',
-    call1122Ur: 'اگر سانس 30 سیکنڈ سے زیادہ بند رہے یا مریض بے ہوش ہونے لگے تو فوراً ریسکیو 1122 پر کال کریں۔'
+    call1122En: 'Call your local emergency number (911 / 999 / 112 / 1122) immediately if choking lasts more than 30 seconds or the person turns pale/unconscious.',
+    call1122Ur: 'اگر سانس 30 سیکنڈ سے زیادہ بند رہے یا مریض بے ہوش ہونے لگے تو فوراً اپنے ملک کے ایمرجنسی نمبر (911 / 999 / 112 / 1122) پر کال کریں۔'
   },
   {
     id: 'severe-bleeding',
@@ -156,8 +157,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'اگر زخم میں شیشہ یا کوئی نوکیلی چیز پھنسی ہو تو اسے خود نہ نکالیں، بلکہ اس کے اردگرد دباؤ ڈالیں۔',
       'کُھلے زخم پر کافی، ہلدی، مٹی یا راکھ ہرگز نہ لگائیں۔'
     ],
-    call1122En: 'Call 1122 right away if bleeding spurts, will not stop after 10 minutes, or the person feels dizzy.',
-    call1122Ur: 'اگر خون فوارے کی طرح نکلے، 10 منٹ دباؤ کے بعد بھی نہ رکے یا چکر آئیں تو فوراً 1122 پر کال کریں۔'
+    call1122En: 'Call emergency services right away if bleeding spurts, will not stop after 10 minutes, or the person feels dizzy.',
+    call1122Ur: 'اگر خون فوارے کی طرح نکلے، 10 منٹ دباؤ کے بعد بھی نہ رکے یا چکر آئیں تو فوراً ایمرجنسی نمبر پر کال کریں۔'
   },
   {
     id: 'fractures',
@@ -184,15 +185,15 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'ایمبولینس آنے یا ایکسرے کرانے تک مریض کو پرسکون اور لیٹا ہوا رکھیں۔'
     ],
     avoidEn: [
-      'Do NOT let anyone pull, massage, or try to "set" a broken bone at home (pehlwan/bonesetter).',
-      'Do NOT move someone if you suspect a neck, back, or hip injury—wait for 1122 paramedics.'
+      'Do NOT let anyone pull, massage, or try to "set" a broken bone at home (untrained bonesetter).',
+      'Do NOT move someone if you suspect a neck, back, or hip injury—wait for trained emergency paramedics.'
     ],
     avoidUr: [
       'ٹوٹے ہوئے جوڑ یا ہڈی کو گھر پر کھینچنے، مالش کرنے یا بٹھانے کی کوشش ہرگز نہ کریں۔',
-      'اگر گردن، کمر یا کولہے کی ہڈی میں چوٹ کا شک ہو تو مریض کو بالکل نہ ہلائیں، ریسکیو 1122 کا انتظار کریں۔'
+      'اگر گردن، کمر یا کولہے کی ہڈی میں چوٹ کا شک ہو تو مریض کو بالکل نہ ہلائیں، ایمرجنسی میڈیکل ٹیم کا انتظار کریں۔'
     ],
-    call1122En: 'Call 1122 immediately for neck, spine, thigh/hip breaks, open wounds over bone, or numb/blue fingers or toes.',
-    call1122Ur: 'گردن، ریڑھ کی ہڈی، ران یا کھلے زخم کی صورت میں یا انگلیاں سن/نیلی ہونے پر فوراً 1122 بلائیں۔'
+    call1122En: 'Call your local emergency hotline (911 / 999 / 112 / 1122 / 000) immediately for neck, spine, thigh/hip breaks, open wounds over bone, or numb/blue fingers or toes.',
+    call1122Ur: 'گردن، ریڑھ کی ہڈی، ران یا کھلے زخم کی صورت میں یا انگلیاں سن/نیلی ہونے پر فوراً اپنے ملک کی ایمرجنسی ہیلپ لائن (911 / 999 / 112 / 1122) پر کال کریں۔'
   },
   {
     id: 'heatstroke',
@@ -226,8 +227,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'اگر مریض غنودگی میں ہو، قے کر رہا ہو یا بے ہوش ہو تو منہ میں زبردستی پانی نہ ڈالیں۔',
       'ہیٹ اسٹروک میں بخار کی گولیاں (پیناڈول وغیرہ) نہ دیں، یہ گرمی کم نہیں کرتیں بلکہ جگر پر بوجھ ڈالتی ہیں۔'
     ],
-    call1122En: 'Call 1122 right away if body is very hot, skin feels dry or flushed, or the person is confused, slurring, or passes out.',
-    call1122Ur: 'جسم بہت گرم ہونے، چکر آنے، بہکی باتیں کرنے یا بے ہوش ہونے پر فوراً ریسکیو 1122 پر کال کریں۔'
+    call1122En: 'Call emergency services right away if body is very hot, skin feels dry or flushed, or the person is confused, slurring, or passes out.',
+    call1122Ur: 'جسم بہت گرم ہونے، چکر آنے، بہکی باتیں کرنے یا بے ہوش ہونے پر فوراً ایمرجنسی نمبر پر کال کریں۔'
   },
   {
     id: 'snake-bite',
@@ -261,8 +262,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'زخم پر بلیڈ سے کٹ نہ لگائیں، منہ سے زہر چوسنے کی کوشش نہ کریں اور اوپر رسی سے سخت پٹی (ٹورنی کیٹ) ہرگز نہ باندھیں۔',
       'جڑی بوٹیوں، منکے یا دم درود میں قیمتی وقت ضائع نہ کریں۔'
     ],
-    call1122En: 'Every snake bite is an emergency—call 1122 or reach Civil / District / Tertiary Hospital ER immediately.',
-    call1122Ur: 'سانپ کا ہر کاٹا ایمرجنسی ہے—فوراً 1122 پر کال کریں یا سول/بڑے ہسپتال کی ایمرجنسی پہنچیں۔'
+    call1122En: 'Every snake bite is an emergency—call local emergency services or reach the nearest Hospital ER immediately.',
+    call1122Ur: 'سانپ کا ہر کاٹا ایمرجنسی ہے—فوراً ایمرجنسی نمبر پر کال کریں یا قریبی بڑے ہسپتال کی ایمرجنسی پہنچیں۔'
   },
   {
     id: 'electric-shock',
@@ -278,23 +279,23 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'Look first—do NOT touch the person until you are 100% sure the electricity is switched OFF.',
       'Switch off the main breaker or unplug the cord. If impossible, use a completely dry wooden broom or plastic stick to push the wire away.',
       'Once safe, check if the person is awake and breathing normally.',
-      'If unresponsive and not breathing, call Rescue 1122 immediately and start chest compressions (CPR).',
+      'If unresponsive and not breathing, call emergency services immediately and start chest compressions (CPR).',
       'If breathing, place them gently on their side and treat any electrical entry/exit burns with cool water & clean dressing.'
     ],
     stepsUr: [
       'پہلے تسلی کریں—جب تک بجلی کا کنکشن مکمل بند نہ ہو جائے، مریض کو ہاتھ ہرگز نہ لگائیں۔',
       'فوراً مین بریکر یا سوئچ آف کریں۔ اگر ممکن نہ ہو تو بالکل خشک لکڑی یا پلاسٹک کی چھڑی سے تار ہٹائیں۔',
       'محفوظ ہونے کے بعد چیک کریں کہ آیا مریض ہوش میں ہے اور سانس لے رہا ہے یا نہیں۔',
-      'اگر سانس یا ہوش نہ ہو تو فوراً 1122 پر کال کریں اور سینے پر دباؤ (CPR) شروع کریں۔',
+      'اگر سانس یا ہوش نہ ہو تو فوراً ایمرجنسی نمبر پر کال کریں اور سینے پر دباؤ (CPR) شروع کریں۔',
       'اگر سانس چل رہا ہو تو کروٹ پر لٹا دیں اور جلی ہوئی جگہ پر صاف ٹھنڈی پٹی رکھیں۔'
     ],
     avoidEn: [
       'Do NOT touch the victim with bare hands, wet clothes, or metal rods while power is still on.',
-      'Do NOT approach fallen outdoor high-voltage WAPDA/K-Electric wires—stay 10+ meters away and call 1122.'
+      'Do NOT approach fallen outdoor high-voltage power lines—stay 10+ meters away and call emergency services.'
     ],
     avoidUr: [
       'کرنٹ چالو ہونے کی حالت میں ننگے ہاتھوں، گیلے کپڑوں یا لوہے کی چیز سے مریض کو مت چھوئیں۔',
-      'باہر گری ہوئی ہائی وولٹیج تاروں سے کم از کم 10 میٹر دور رہیں اور فوری 1122 کو اطلاع دیں۔'
+      'باہر گری ہوئی ہائی وولٹیج تاروں سے کم از کم 10 میٹر دور رہیں اور فوری ایمرجنسی سروسز کو اطلاع دیں۔'
     ],
     call1122En: 'All electric shocks need hospital ECG monitoring—even if the person looks fine—because shock can upset heart rhythm.',
     call1122Ur: 'کرنٹ لگنے کے بعد اگر مریض ٹھیک بھی لگے تب بھی ہسپتال میں ECG چیک کرانا ضروری ہے کیونکہ یہ دل کی دھڑکن متاثر کر سکتا ہے۔'
@@ -307,20 +308,20 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
     iconBg: 'bg-rose-100/80',
     titleEn: 'Heart Attack',
     titleUr: 'دل کا دورہ (ہارٹ اٹیک)',
-    summaryEn: 'Recognize chest pressure early, call 1122, rest comfortably, and chew Aspirin if safe.',
-    summaryUr: 'سینے میں دباؤ پہچانیں، فوری 1122 پر کال کریں، آرام سے بٹھائیں اور اگر الرجی نہ ہو تو ڈسپرین چبائیں۔',
+    summaryEn: 'Recognize chest pressure early, call emergency services, rest comfortably, and chew Aspirin if safe.',
+    summaryUr: 'سینے میں دباؤ پہچانیں، فوری ایمرجنسی کال کریں، آرام سے بٹھائیں اور اگر الرجی نہ ہو تو اسپرین چبائیں۔',
     stepsEn: [
       'Watch for warning signs: heavy chest tightness/pressure spreading to left arm, jaw, neck, or back, cold sweat, or shortness of breath.',
-      'Call Rescue 1122 or rush immediately to the nearest Cardiac Emergency (NICVD, PIC, RIC, or Tertiary ER).',
+      'Call local emergency services (911 / 999 / 112 / 1122) or rush immediately to the nearest Cardiac Emergency ER.',
       'Have the person sit upright slightly propped back with knees bent ("W" position) and loosen collar/belt.',
-      'If the person is awake, not allergic to aspirin, and a doctor has not forbidden it, let them chew one 300mg Aspirin (Disprin) slowly.',
+      'If the person is awake, not allergic to aspirin, and a doctor has not forbidden it, let them chew one 300mg Aspirin tablet slowly.',
       'If they collapse and stop breathing normally, start hands-only CPR (100–120 chest pushes/minute) using our CPR timer below.'
     ],
     stepsUr: [
       'علامات پہچانیں: سینے میں بوجھ یا جکڑن جو بائیں بازو، جبڑے، گردن یا کمر تک جائے، ٹھنڈا پسینہ یا سانس پھولنا۔',
-      'فوراً ریسکیو 1122 پر کال کریں یا قریبی کارڈیک ایمرجنسی (NICVD، PIC، RIC یا بڑے ہسپتال) پہنچیں۔',
+      'فوراً مقامی ایمرجنسی نمبر پر کال کریں یا قریبی کارڈیک ایمرجنسی ہسپتال پہنچیں۔',
       'مریض کو کمر کے پیچھے تکیہ لگا کر آرام دہ نیم بیٹھی حالت میں بٹھائیں اور کالر یا بیلٹ ڈھیلا کر دیں۔',
-      'اگر مریض ہوش میں ہو اور اسپرین سے الرجی نہ ہو تو ایک 300mg اسپرین/ڈسپرین کی گولی آہستہ چبا کر نگلنے دیں۔',
+      'اگر مریض ہوش میں ہو اور اسپرین سے الرجی نہ ہو تو ایک 300mg اسپرین کی گولی آہستہ چبا کر نگلنے دیں۔',
       'اگر مریض بے ہوش ہو جائے اور سانس بند ہو تو نیچے دیے گئے CPR ٹائمر کی مدد سے سینے پر تیز دباؤ شروع کریں۔'
     ],
     avoidEn: [
@@ -331,8 +332,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'مریض کو خود گاڑی چلانے یا سیڑھیاں چڑھنے ہرگز نہ دیں۔',
       '35 سال سے زائد عمر میں سینے کے دباؤ یا معدے کے اوپری بھاری پن کو محض "گیس یا تیزابیت" سمجھ کر نظرانداز نہ کریں۔'
     ],
-    call1122En: 'Call Rescue 1122 immediately—the first 60 minutes ("Golden Hour") saves heart muscle and lives.',
-    call1122Ur: 'فوری 1122 پر کال کریں—پہلے 60 منٹ (گولڈن آور) دل کے پٹھوں اور جان بچانے کے لیے سب سے اہم ہیں۔'
+    call1122En: 'Call emergency services immediately—the first 60 minutes ("Golden Hour") saves heart muscle and lives.',
+    call1122Ur: 'فوری ایمرجنسی نمبر پر کال کریں—پہلے 60 منٹ (گولڈن آور) دل کے پٹھوں اور جان بچانے کے لیے سب سے اہم ہیں۔'
   },
   {
     id: 'fainting',
@@ -366,8 +367,8 @@ const FIRST_AID_ITEMS: FirstAidItem[] = [
       'بے ہوش شخص کے منہ میں پانی ڈالنے کی کوشش ہرگز نہ کریں، اس سے سانس کی نالی بند ہو سکتی ہے۔',
       'مریض کو فوراً سیدھا کھڑا یا بیٹھا نہ کریں اور نہ ہی چہرے پر تھپڑ ماریں۔'
     ],
-    call1122En: 'Call 1122 if they do not wake up within 2 minutes, have diabetes, chest pain, fits/seizures, or hit their head hard.',
-    call1122Ur: 'اگر مریض 2 منٹ میں ہوش میں نہ آئے، شوگر کا مریض ہو، دورے پڑیں یا سر پر چوٹ لگی ہو تو فوراً 1122 بلائیں۔'
+    call1122En: 'Call emergency services if they do not wake up within 2 minutes, have diabetes, chest pain, fits/seizures, or hit their head hard.',
+    call1122Ur: 'اگر مریض 2 منٹ میں ہوش میں نہ آئے، شوگر کا مریض ہو، دورے پڑیں یا سر پر چوٹ لگی ہو تو فوراً ایمبولینس بلائیں۔'
   }
 ];
 
@@ -378,14 +379,14 @@ interface KitItem {
 }
 
 const FIRST_AID_KIT_ITEMS: KitItem[] = [
-  { id: 'kit-ors', en: 'ORS (Nimkol) Packets (4–6)', ur: 'نمکول (ORS) کے پیکٹ (4 سے 6)' },
+  { id: 'kit-ors', en: 'Oral Rehydration Salts (ORS) Packets (4–6)', ur: 'نمکول (ORS) کے پیکٹ (4 سے 6)' },
   { id: 'kit-gauze', en: 'Sterile Gauze Pads & Cotton Bandages', ur: 'جراثیم سے پاک گوز پیڈ اور پٹیاں' },
-  { id: 'kit-antiseptic', en: 'Antiseptic Solution (Pyodine / Dettol)', ur: 'جراثیم کش محلول (پائیوڈین / ڈیٹول)' },
+  { id: 'kit-antiseptic', en: 'Antiseptic Solution (Povidone-iodine / Chlorhexidine)', ur: 'جراثیم کش محلول (اینٹی سیپٹک)' },
   { id: 'kit-cling', en: 'Clean Non-Stick Cling Film (for Burns)', ur: 'جلنے کے لیے صاف کلنگ فلم / نان اسٹک پٹی' },
   { id: 'kit-crepe', en: 'Elastic Crepe Bandage (Sprains/Splints)', ur: 'گرم لچکدار پٹی (موچ یا سہارا دینے کے لیے)' },
   { id: 'kit-thermo', en: 'Digital Thermometer & Paracetamol', ur: 'ڈیجیٹل تھرمامیٹر اور بخار کی دوا' },
   { id: 'kit-gloves', en: 'Disposable Gloves & Blunt Scissors', ur: 'ڈسپوزایبل دستانے اور قینچی' },
-  { id: 'kit-numbers', en: 'Rescue 1122 & Family ICE Contact Card', ur: 'ریسکیو 1122 اور گھر والوں کے ایمرجنسی نمبرز کارڈ' }
+  { id: 'kit-numbers', en: 'Local Emergency & Family ICE Contact Card', ur: 'مقامی ایمرجنسی اور گھر والوں کے رابطہ نمبرز کارڈ' }
 ];
 
 export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
@@ -533,19 +534,13 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
         </button>
 
         <div className="flex items-center gap-2">
-          <a
-            href="tel:1122"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs transition-colors"
-          >
-            <PhoneCall className="w-3.5 h-3.5 text-amber-200" />
-            <span>{isUrdu ? 'فوری کال: ریسکیو 1122' : 'Emergency Call: 1122'}</span>
-          </a>
           <button
             type="button"
             onClick={onOpenEmergencyModal}
-            className="px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] hover:border-[#722F37] text-[#4A121A] text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
           >
-            {isUrdu ? 'شہری ہیلپ لائنز' : 'City Hotlines'}
+            <PhoneCall className="w-3.5 h-3.5 text-amber-200" />
+            <span>{isUrdu ? 'عالمی ایمرجنسی نمبرز (911 / 999 / 112 / 1122)' : 'Global Emergency Hotlines'}</span>
           </button>
         </div>
       </div>
@@ -724,7 +719,7 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-amber-900">
                           <ShieldAlert className="w-4 h-4 text-amber-700 shrink-0" />
-                          <span>{isUrdu ? 'کب 1122 یا ہسپتال جانا ضروری ہے؟' : 'When to Call 1122 or Go to ER:'}</span>
+                          <span>{isUrdu ? 'کب ایمرجنسی کال یا ہسپتال جانا ضروری ہے؟' : 'When to Call Emergency or Go to ER:'}</span>
                         </div>
                         <p className="text-xs text-amber-950 leading-relaxed">
                           {isUrdu ? item.call1122Ur : item.call1122En}
@@ -732,13 +727,14 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
-                        <a
-                          href="tel:1122"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold"
+                        <button
+                          type="button"
+                          onClick={onOpenEmergencyModal}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold cursor-pointer"
                         >
                           <PhoneCall className="w-3 h-3" />
-                          <span>{isUrdu ? '1122 ملائیں' : 'Call 1122'}</span>
-                        </a>
+                          <span>{isUrdu ? 'عالمی ایمرجنسی نمبرز' : 'Emergency Hotlines'}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => onNavigateTab('hospitals')}
@@ -789,8 +785,8 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
             </h3>
             <p className="text-xs text-[#6E5A54] leading-relaxed">
               {isUrdu
-                ? 'اگر کوئی اچانک گر جائے اور سانس نہ لے رہا ہو، تو 1122 کو کال کر کے اس تیز نبض کے ساتھ سینے کے درمیان سخت اور تیز دباؤ ڈالیں۔'
-                : 'If someone collapses and is not breathing, call 1122 and push hard & fast in the center of the chest in time with this beat.'}
+                ? 'اگر کوئی اچانک گر جائے اور سانس نہ لے رہا ہو، تو مقامی ایمرجنسی نمبر (911 / 999 / 112 / 1122) کو کال کر کے اس تیز نبض کے ساتھ سینے کے درمیان سخت اور تیز دباؤ ڈالیں۔'
+                : 'If someone collapses and is not breathing, call local emergency services (911 / 999 / 112 / 1122) and push hard & fast in the center of the chest in time with this beat.'}
             </p>
           </div>
 
@@ -938,6 +934,9 @@ export const FirstAidGuidePage: React.FC<FirstAidGuidePageProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Verified First Aid & Trauma References */}
+      <MedicalSourcesDisclaimer topic="first-aid" onNavigateTab={onNavigateTab} />
     </div>
   );
 };

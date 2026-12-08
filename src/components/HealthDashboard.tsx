@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   Activity, 
   TrendingDown, 
@@ -57,7 +57,20 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
   const [formWater, setFormWater] = useState<string>('3.0');
   const [formSteps, setFormSteps] = useState<string>('11500');
   const [formNotes, setFormNotes] = useState<string>('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [logSuccessToast, setLogSuccessToast] = useState(false);
+
+  useEffect(() => {
+    if (!isLogModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setFormError(null);
+        setIsLogModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isLogModalOpen]);
 
   // Filtered metrics based on selected timeframe
   const filteredMetrics = useMemo(() => {
@@ -90,17 +103,68 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
   const handleSubmitMetric = (e: React.FormEvent) => {
     e.preventDefault();
+    const weight = parseFloat(formWeight);
+    const systolic = parseInt(formSystolic, 10);
+    const diastolic = parseInt(formDiastolic, 10);
+    const fasting = parseInt(formFastingGlucose, 10);
+    const postMeal = formPostMealGlucose.trim() ? parseInt(formPostMealGlucose, 10) : undefined;
+    const heartRate = formHeartRate.trim() ? parseInt(formHeartRate, 10) : 70;
+    const water = formWater.trim() ? parseFloat(formWater) : 2.5;
+    const steps = formSteps.trim() ? parseInt(formSteps, 10) : 8000;
+
+    if (!formDate) {
+      setFormError(isUrdu ? 'براہ کرم درست تاریخ منتخب کریں۔' : 'Please select a valid reading date.');
+      return;
+    }
+    if (isNaN(weight) || weight < 20 || weight > 350) {
+      setFormError(isUrdu ? 'وزن 20 تا 350 کلوگرام کے درمیان ہونا چاہیے۔' : 'Weight must be between 20 and 350 kg.');
+      return;
+    }
+    if (isNaN(systolic) || systolic < 50 || systolic > 280) {
+      setFormError(isUrdu ? 'سسٹولک بلڈ پریشر 50 تا 280 mmHg کے درمیان ہونا چاہیے۔' : 'Systolic BP must be between 50 and 280 mmHg.');
+      return;
+    }
+    if (isNaN(diastolic) || diastolic < 30 || diastolic > 180) {
+      setFormError(isUrdu ? 'ڈائیسٹولک بلڈ پریشر 30 تا 180 mmHg کے درمیان ہونا چاہیے۔' : 'Diastolic BP must be between 30 and 180 mmHg.');
+      return;
+    }
+    if (systolic <= diastolic) {
+      setFormError(isUrdu ? 'سسٹولک (اوپر والا) بلڈ پریشر ڈائیسٹولک (نیچے والے) سے زیادہ ہونا ضروری ہے۔' : 'Systolic (upper) blood pressure must be higher than Diastolic (lower) BP.');
+      return;
+    }
+    if (isNaN(fasting) || fasting < 20 || fasting > 800) {
+      setFormError(isUrdu ? 'فاسٹنگ شوگر 20 تا 800 mg/dL کے درمیان ہونی چاہیے۔' : 'Fasting blood glucose must be between 20 and 800 mg/dL.');
+      return;
+    }
+    if (postMeal !== undefined && (isNaN(postMeal) || postMeal < 20 || postMeal > 900)) {
+      setFormError(isUrdu ? 'کھانے کے بعد شوگر 20 تا 900 mg/dL کے درمیان ہونی چاہیے۔' : 'Post-meal glucose must be between 20 and 900 mg/dL.');
+      return;
+    }
+    if (isNaN(heartRate) || heartRate < 30 || heartRate > 220) {
+      setFormError(isUrdu ? 'دل کی دھڑکن 30 تا 220 bpm کے درمیان ہونی چاہیے۔' : 'Resting heart rate must be between 30 and 220 bpm.');
+      return;
+    }
+    if (isNaN(water) || water < 0 || water > 15) {
+      setFormError(isUrdu ? 'پانی کی مقدار 0 تا 15 لیٹر کے درمیان ہونی چاہیے۔' : 'Water intake must be between 0 and 15 liters.');
+      return;
+    }
+    if (isNaN(steps) || steps < 0 || steps > 100000) {
+      setFormError(isUrdu ? 'قدموں کی تعداد 0 تا 100,000 کے درمیان ہونی چاہیے۔' : 'Steps count must be between 0 and 100,000.');
+      return;
+    }
+
+    setFormError(null);
     onAddMetric({
       date: formDate,
-      weightKg: parseFloat(formWeight),
-      systolicBp: parseInt(formSystolic),
-      diastolicBp: parseInt(formDiastolic),
-      fastingGlucose: parseInt(formFastingGlucose),
-      postMealGlucose: formPostMealGlucose ? parseInt(formPostMealGlucose) : undefined,
-      restingHeartRate: formHeartRate ? parseInt(formHeartRate) : 70,
-      waterIntakeLiters: formWater ? parseFloat(formWater) : 2.5,
-      stepsCount: formSteps ? parseInt(formSteps) : 8000,
-      notes: formNotes || undefined
+      weightKg: weight,
+      systolicBp: systolic,
+      diastolicBp: diastolic,
+      fastingGlucose: fasting,
+      postMealGlucose: postMeal,
+      restingHeartRate: heartRate,
+      waterIntakeLiters: water,
+      stepsCount: steps,
+      notes: formNotes.trim() || undefined
     });
 
     setIsLogModalOpen(false);
@@ -758,14 +822,23 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
       {/* Log New Reading Modal */}
       {isLogModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in print:hidden">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in print:hidden"
+          onClick={() => {
+            setFormError(null);
+            setIsLogModalOpen(false);
+          }}
+        >
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="log-reading-modal-title"
             className="w-full max-w-lg bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#D9C4B5] overflow-hidden animate-in zoom-in-95"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-5 bg-white border-b border-[#E8DDD2] flex items-center justify-between">
               <div>
-                <h3 className="font-serif text-xl font-bold text-[#4A121A]">
+                <h3 id="log-reading-modal-title" className="font-serif text-xl font-bold text-[#4A121A]">
                   {isUrdu ? 'نئی صحت کی ریڈنگ درج کریں' : 'Add New Health Reading'}
                 </h3>
                 <p className="text-xs text-[#78615A]">
@@ -773,19 +846,32 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                 </p>
               </div>
               <button 
-                onClick={() => setIsLogModalOpen(false)}
-                className="p-1.5 text-[#78615A] hover:bg-[#F2EAE2] rounded-lg"
+                type="button"
+                onClick={() => {
+                  setFormError(null);
+                  setIsLogModalOpen(false);
+                }}
+                aria-label={isUrdu ? 'فارم بند کریں' : 'Close health reading dialog'}
+                className="p-1.5 text-[#78615A] hover:bg-[#F2EAE2] rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitMetric} className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+            <form onSubmit={handleSubmitMetric} noValidate className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              {formError && (
+                <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-900 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{formError}</span>
+                </div>
+              )}
+
               <div>
-                <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                <label htmlFor="metric-date" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                   {isUrdu ? 'تاریخ' : 'Reading Date'}
                 </label>
                 <input
+                  id="metric-date"
                   type="date"
                   required
                   value={formDate}
@@ -796,12 +882,15 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-weight" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'وزن (کلوگرام)' : 'Weight (kg)'}
                   </label>
                   <input
+                    id="metric-weight"
                     type="number"
                     step="0.1"
+                    min={20}
+                    max={350}
                     required
                     value={formWeight}
                     onChange={(e) => setFormWeight(e.target.value)}
@@ -810,11 +899,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-hr" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'دل کی دھڑکن (bpm)' : 'Resting Heart Rate (bpm)'}
                   </label>
                   <input
+                    id="metric-hr"
                     type="number"
+                    min={30}
+                    max={220}
                     value={formHeartRate}
                     onChange={(e) => setFormHeartRate(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] text-sm text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
@@ -825,11 +917,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-sys" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'سسٹولک بی پی (اوپر والا)' : 'Systolic BP (mmHg)'}
                   </label>
                   <input
+                    id="metric-sys"
                     type="number"
+                    min={50}
+                    max={280}
                     required
                     value={formSystolic}
                     onChange={(e) => setFormSystolic(e.target.value)}
@@ -838,11 +933,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-dia" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'ڈائیسٹولک بی پی (نیچے والا)' : 'Diastolic BP (mmHg)'}
                   </label>
                   <input
+                    id="metric-dia"
                     type="number"
+                    min={30}
+                    max={180}
                     required
                     value={formDiastolic}
                     onChange={(e) => setFormDiastolic(e.target.value)}
@@ -854,11 +952,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-fasting" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'فاسٹنگ شوگر (mg/dL)' : 'Fasting Glucose (mg/dL)'}
                   </label>
                   <input
+                    id="metric-fasting"
                     type="number"
+                    min={20}
+                    max={800}
                     required
                     value={formFastingGlucose}
                     onChange={(e) => setFormFastingGlucose(e.target.value)}
@@ -867,11 +968,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-postmeal" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'کھانے کے بعد شوگر' : 'Post-Meal Glucose (mg/dL)'}
                   </label>
                   <input
+                    id="metric-postmeal"
                     type="number"
+                    min={20}
+                    max={900}
                     value={formPostMealGlucose}
                     onChange={(e) => setFormPostMealGlucose(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] text-sm text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
@@ -882,12 +986,15 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-water" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'پانی کی مقدار (لیٹر)' : 'Water Intake (Liters)'}
                   </label>
                   <input
+                    id="metric-water"
                     type="number"
                     step="0.1"
+                    min={0}
+                    max={15}
                     value={formWater}
                     onChange={(e) => setFormWater(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] text-sm text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
@@ -895,11 +1002,14 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                  <label htmlFor="metric-steps" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                     {isUrdu ? 'قدموں کی تعداد' : 'Steps Count'}
                   </label>
                   <input
+                    id="metric-steps"
                     type="number"
+                    min={0}
+                    max={100000}
                     value={formSteps}
                     onChange={(e) => setFormSteps(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] text-sm text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
@@ -909,11 +1019,13 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#5F4B44] mb-1">
+                <label htmlFor="metric-notes" className="block text-xs font-semibold text-[#5F4B44] mb-1">
                   {isUrdu ? 'روزانہ نوٹس یا علامات' : 'Daily Notes / Symptoms'}
                 </label>
                 <input
+                  id="metric-notes"
                   type="text"
+                  maxLength={180}
                   value={formNotes}
                   onChange={(e) => setFormNotes(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#D9C4B5] text-sm text-[#4A121A] focus:outline-hidden focus:ring-1 focus:ring-[#722F37]"
@@ -924,8 +1036,11 @@ export const HealthDashboard: React.FC<HealthDashboardProps> = ({
               <div className="pt-4 border-t border-[#E8DDD2] flex items-center justify-end gap-3">
                 <button
                   type="button"
-                  onClick={() => setIsLogModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#D9C4B5] text-xs font-semibold text-[#78615A] hover:bg-[#F2EAE2]"
+                  onClick={() => {
+                    setFormError(null);
+                    setIsLogModalOpen(false);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-[#D9C4B5] text-xs font-semibold text-[#78615A] hover:bg-[#F2EAE2] cursor-pointer"
                 >
                   {isUrdu ? 'منسوخ کریں' : 'Cancel'}
                 </button>

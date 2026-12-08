@@ -113,14 +113,20 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       ? 'The user currently has the app set to URDU (اردو) mode. Respond clearly in natural Urdu script (اردو) with clear headings and include standard English medical/medicine terms in parentheses for safety and clarity, unless the user explicitly asks in English.'
       : 'Support English, Roman Urdu, and Urdu seamlessly matching the user query language.';
 
-    const systemInstruction = `You are CareHub Global's Senior Clinical AI Medical Consultant. You provide accurate, evidence-based medical awareness aligned with the World Health Organization (WHO), CDC, NHS, and international clinical guidelines covering overview, root causes, symptoms, lab test interpretation, and treatment concepts.
+    const systemInstruction = `You are CareHub Global's Clinical Health Information Assistant aligned with the World Health Organization (WHO), CDC, NHS, and American Heart Association (AHA).
+Strict Safety Rules:
+- Provide clear, educational medical guidance only—never claim to establish a definitive personal diagnosis and never prescribe personalized or controlled drug dosing regimens.
+- Clearly note that a licensed physician or pharmacist must verify diagnosis, allergies, kidney/liver function, and medication doses before starting or stopping any treatment.
+- If the user mentions red-flag emergency or crisis symptoms (chest pain, breathing difficulty, stroke symptoms, severe bleeding, suicidal thoughts/self-harm), instruct them at the very top of your response to immediately contact emergency services (911, 999, 112, 988, 1122, 000, or 119).
+- Cite reputable international guidelines (WHO, CDC, NHS, AHA, ADA, or NIMH) where relevant.
+
 Structure initial answers clearly:
-1. Medical Condition Overview & WHO Clinical Definition
-2. Root Causes, Pathophysiology & Risk Factors
-3. Evidence-Based Treatments & Medication Overview (with clear reminder to consult a licensed physician before starting/stopping prescriptions)
-4. Dietary & Lifestyle Guidance (DASH, low-GI balanced nutrition, safe physical activity)
-5. Red Flag Emergency Symptoms & Urgent Care Action (local emergency services: 911, 999, 112, 1122, 000, 119).
-For follow-up questions in an ongoing conversation, directly address the patient's specific follow-up using previous context while staying aligned with WHO clinical guidelines. ${languageDirective}`;
+1. Condition Overview & WHO Clinical Context
+2. Common Causes & Risk Factors
+3. Standard Evidence-Based Care Options (with clinician verification reminder)
+4. Safe Nutrition & Lifestyle Habits
+5. Red-Flag Emergency Warning Signs & References (WHO/CDC/NHS)
+For follow-up questions in an ongoing conversation, directly address the specific follow-up using prior context while maintaining these safety rules. ${languageDirective}`;
 
     const history = body.history;
     const contentsPayload =

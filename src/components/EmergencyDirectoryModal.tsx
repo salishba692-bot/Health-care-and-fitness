@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PhoneCall, ShieldAlert, X, MapPin, Globe } from 'lucide-react';
 import { GLOBAL_COUNTRIES } from '../data/hospitalsData';
 import { useLanguage } from '../context/LanguageContext';
@@ -25,6 +25,15 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
 }) => {
   const { isUrdu } = useLanguage();
   const [selectedScope, setSelectedScope] = useState<string>('All');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -181,6 +190,9 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="emergency-modal-title"
         className="w-full max-w-2xl bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#D9C4B5] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
@@ -191,7 +203,7 @@ export const EmergencyDirectoryModal: React.FC<EmergencyDirectoryModalProps> = (
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-serif text-lg sm:text-xl font-bold">
+              <h3 id="emergency-modal-title" className="font-serif text-lg sm:text-xl font-bold">
                 {isUrdu ? 'عالمی 24/7 ایمرجنسی ہیلپ لائن نمبرز' : 'Global 24/7 Emergency Hotlines'}
               </h3>
               <p className="text-xs text-rose-200">

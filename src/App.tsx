@@ -3,32 +3,35 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
-import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { HealthDashboard } from './components/HealthDashboard';
-import { KarachiHospitalsSection } from './components/KarachiHospitalsSection';
-import { NutritionPlansSection } from './components/NutritionPlansSection';
-import { DiseaseEncyclopediaSection } from './components/DiseaseEncyclopediaSection';
-import { ArticlesSection } from './components/ArticlesSection';
 import { FaqSection } from './components/FaqSection';
-import { HealthAssessmentScanner } from './components/HealthAssessmentScanner';
-import { TermsAndPrivacyPages } from './components/TermsAndPrivacyPages';
-import { EmergencyDirectoryModal } from './components/EmergencyDirectoryModal';
 import { SkinCareRoutineSection } from './components/SkinCareRoutineSection';
-import { FourLawsOfHappinessPage } from './components/FourLawsOfHappinessPage';
-import { StressReleasePage } from './components/StressReleasePage';
-import { FirstAidGuidePage } from './components/FirstAidGuidePage';
-import { DiseaseDetailPage } from './components/DiseaseDetailPage';
-import { ArticleDetailPage } from './components/ArticleDetailPage';
 import { PsychologicalDisordersSection } from './components/PsychologicalDisordersSection';
-import { PsychologicalDisorderDetailPage } from './components/PsychologicalDisorderDetailPage';
 import { FitnessExercisesSection } from './components/FitnessExercisesSection';
-import { AiMedicalConsultant } from './components/AiMedicalConsultant';
 import { ClinicalToolsHub } from './components/ClinicalToolsHub';
+import { MedicalSourcesDisclaimer } from './components/MedicalSourcesDisclaimer';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Footer } from './components/Footer';
+
+// Route & modal code splitting for fast initial page loading
+const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal').then(m => ({ default: m.GlobalSearchModal })));
+const HealthDashboard = lazy(() => import('./components/HealthDashboard').then(m => ({ default: m.HealthDashboard })));
+const KarachiHospitalsSection = lazy(() => import('./components/KarachiHospitalsSection').then(m => ({ default: m.KarachiHospitalsSection })));
+const NutritionPlansSection = lazy(() => import('./components/NutritionPlansSection').then(m => ({ default: m.NutritionPlansSection })));
+const DiseaseEncyclopediaSection = lazy(() => import('./components/DiseaseEncyclopediaSection').then(m => ({ default: m.DiseaseEncyclopediaSection })));
+const ArticlesSection = lazy(() => import('./components/ArticlesSection').then(m => ({ default: m.ArticlesSection })));
+const HealthAssessmentScanner = lazy(() => import('./components/HealthAssessmentScanner').then(m => ({ default: m.HealthAssessmentScanner })));
+const TermsAndPrivacyPages = lazy(() => import('./components/TermsAndPrivacyPages').then(m => ({ default: m.TermsAndPrivacyPages })));
+const EmergencyDirectoryModal = lazy(() => import('./components/EmergencyDirectoryModal').then(m => ({ default: m.EmergencyDirectoryModal })));
+const FourLawsOfHappinessPage = lazy(() => import('./components/FourLawsOfHappinessPage').then(m => ({ default: m.FourLawsOfHappinessPage })));
+const StressReleasePage = lazy(() => import('./components/StressReleasePage').then(m => ({ default: m.StressReleasePage })));
+const FirstAidGuidePage = lazy(() => import('./components/FirstAidGuidePage').then(m => ({ default: m.FirstAidGuidePage })));
+const DiseaseDetailPage = lazy(() => import('./components/DiseaseDetailPage').then(m => ({ default: m.DiseaseDetailPage })));
+const ArticleDetailPage = lazy(() => import('./components/ArticleDetailPage').then(m => ({ default: m.ArticleDetailPage })));
+const PsychologicalDisorderDetailPage = lazy(() => import('./components/PsychologicalDisorderDetailPage').then(m => ({ default: m.PsychologicalDisorderDetailPage })));
+const AiMedicalConsultant = lazy(() => import('./components/AiMedicalConsultant').then(m => ({ default: m.AiMedicalConsultant })));
 
 // Data imports
 import { HOSPITALS_DATA } from './data/hospitalsData';
@@ -47,6 +50,7 @@ import {
   getTranslatedDisease,
 } from './data/urduTranslations';
 import { applySeoMetaToDocument, buildSeoMeta, getPathForRoute } from './utils/seo';
+import { initGoogleAnalytics, trackPageView } from './utils/analytics';
 
 // Lucide Icons for overview section
 import { 
@@ -65,29 +69,158 @@ import {
   PhoneCall
 } from 'lucide-react';
 
+function RouteLoadingFallback({ isUrdu }: { isUrdu: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center gap-3 text-center"
+    >
+      <div className="w-10 h-10 rounded-full border-4 border-[#DFCFC2] border-t-[#722F37] animate-spin" />
+      <p className="text-xs font-semibold text-[#78615A]">
+        {isUrdu ? 'صحت کا ماڈیول لوڈ ہو رہا ہے...' : 'Loading medical module...'}
+      </p>
+    </div>
+  );
+}
+
+const VALID_ROUTE_TABS = new Set([
+  'dashboard',
+  'ai-consult',
+  'tools',
+  'hospitals',
+  'nutrition',
+  'exercises',
+  'diseases',
+  'articles',
+  'happiness',
+  'stress',
+  'first-aid',
+  'faq',
+  'terms',
+  'privacy'
+]);
+
+interface ResolvedRouteState {
+  activeTab: string;
+  selectedDisease: Disease | null;
+  selectedArticle: Article | null;
+  selectedDisorder: PsychologicalDisorder | null;
+}
+
+function safeDecodeSegment(value: string): string {
+  try {
+    return decodeURIComponent(value).trim().toLowerCase();
+  } catch {
+    return value.trim().toLowerCase();
+  }
+}
+
+function resolveRouteFromLocation(diseasesList: Disease[], articlesList: Article[]): ResolvedRouteState {
+  const emptyState: ResolvedRouteState = {
+    activeTab: 'home',
+    selectedDisease: null,
+    selectedArticle: null,
+    selectedDisorder: null
+  };
+
+  if (typeof window === 'undefined') {
+    return emptyState;
+  }
+
+  const pathname = (window.location.pathname.replace(/\/+$/, '') || '/').toLowerCase();
+  const hash = window.location.hash.replace('#', '').trim().toLowerCase();
+
+  if (pathname.startsWith('/diseases/')) {
+    const diseaseId = safeDecodeSegment(pathname.slice('/diseases/'.length));
+    const found = diseasesList.find(d => d.id.toLowerCase() === diseaseId);
+    if (found) {
+      return { ...emptyState, activeTab: 'disease-detail', selectedDisease: found };
+    }
+    return { ...emptyState, activeTab: 'diseases' };
+  }
+
+  if (pathname.startsWith('/articles/')) {
+    const articleSlug = safeDecodeSegment(pathname.slice('/articles/'.length));
+    const found = articlesList.find(a => a.slug.toLowerCase() === articleSlug);
+    if (found) {
+      return { ...emptyState, activeTab: 'article-detail', selectedArticle: found };
+    }
+    return { ...emptyState, activeTab: 'articles' };
+  }
+
+  if (pathname.startsWith('/disorders/')) {
+    const disorderId = safeDecodeSegment(pathname.slice('/disorders/'.length));
+    const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id.toLowerCase() === disorderId);
+    if (found) {
+      return { ...emptyState, activeTab: 'disorder-detail', selectedDisorder: found };
+    }
+    return emptyState;
+  }
+
+  if (pathname !== '/' && VALID_ROUTE_TABS.has(pathname.slice(1))) {
+    return { ...emptyState, activeTab: pathname.slice(1) };
+  }
+
+  if (hash) {
+    if (hash.startsWith('diseases-')) {
+      const diseaseId = safeDecodeSegment(hash.slice('diseases-'.length));
+      const found = diseasesList.find(d => d.id.toLowerCase() === diseaseId);
+      if (found) {
+        return { ...emptyState, activeTab: 'disease-detail', selectedDisease: found };
+      }
+      return { ...emptyState, activeTab: 'diseases' };
+    }
+    if (hash.startsWith('articles-')) {
+      const articleSlug = safeDecodeSegment(hash.slice('articles-'.length));
+      const found = articlesList.find(a => a.slug.toLowerCase() === articleSlug);
+      if (found) {
+        return { ...emptyState, activeTab: 'article-detail', selectedArticle: found };
+      }
+      return { ...emptyState, activeTab: 'articles' };
+    }
+    if (hash.startsWith('disorders-')) {
+      const disorderId = safeDecodeSegment(hash.slice('disorders-'.length));
+      const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id.toLowerCase() === disorderId);
+      if (found) {
+        return { ...emptyState, activeTab: 'disorder-detail', selectedDisorder: found };
+      }
+    }
+    if (VALID_ROUTE_TABS.has(hash)) {
+      return { ...emptyState, activeTab: hash };
+    }
+  }
+
+  return emptyState;
+}
+
 function AppContent() {
   const { isUrdu } = useLanguage();
-  const [activeTab, setActiveTab] = useState<string>('home');
+
+  // Data states
+  const [hospitals, setHospitals] = useState<Hospital[]>(HOSPITALS_DATA);
+  const [diseases] = useState<Disease[]>(DISEASES_DATA);
+  const [nutritionPlans] = useState<NutritionPlan[]>(NUTRITION_PLANS);
+  const [articles] = useState<Article[]>(ARTICLES_DATA);
+
+  // Synchronously resolve initial route from URL so standalone deep-links render cleanly on first paint
+  const [initialRoute] = useState<ResolvedRouteState>(() => resolveRouteFromLocation(DISEASES_DATA, ARTICLES_DATA));
+  const [activeTab, setActiveTab] = useState<string>(initialRoute.activeTab);
   const [aiInitialPrompt, setAiInitialPrompt] = useState<string | undefined>(undefined);
   const [searchModalOpen, setSearchModalOpen] = useState<boolean>(false);
   const [scannerOpen, setScannerOpen] = useState<boolean>(false);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState<boolean>(false);
 
-  // Data states
-  const [hospitals, setHospitals] = useState<Hospital[]>(HOSPITALS_DATA);
-  const [diseases, setDiseases] = useState<Disease[]>(DISEASES_DATA);
-  const [nutritionPlans, setNutritionPlans] = useState<NutritionPlan[]>(NUTRITION_PLANS);
-  const [articles, setArticles] = useState<Article[]>(ARTICLES_DATA);
-  
   // Selected items for modal & pre-filter views
   const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(null);
   const [hospitalCountryFilter, setHospitalCountryFilter] = useState<string>('All');
   const [hospitalCityFilter, setHospitalCityFilter] = useState<string>('All');
   const [hospitalSpecialtyFilter, setHospitalSpecialtyFilter] = useState<string>('All');
-  const [selectedDisease, setSelectedDisease] = useState<Disease | null>(null);
+  const [selectedDisease, setSelectedDisease] = useState<Disease | null>(initialRoute.selectedDisease);
   const [selectedPlan, setSelectedPlan] = useState<NutritionPlan | null>(null);
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
-  const [selectedDisorder, setSelectedDisorder] = useState<PsychologicalDisorder | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(initialRoute.selectedArticle);
+  const [selectedDisorder, setSelectedDisorder] = useState<PsychologicalDisorder | null>(initialRoute.selectedDisorder);
+  const isHandlingPopStateRef = React.useRef<boolean>(false);
 
   // Health Metrics State with LocalStorage
   const [metrics, setMetrics] = useState<HealthMetricEntry[]>(() => {
@@ -127,6 +260,8 @@ function AppContent() {
         }
       })
       .catch(() => {/* Keep local metrics */});
+
+    initGoogleAnalytics();
   }, []);
 
   // Global Keyboard Shortcuts (Cmd+K for search)
@@ -141,86 +276,35 @@ function AppContent() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Sync clean URL path routing & backwards-compatible hash routing for GSC / Vercel indexing
+  // Listen for browser Back/Forward navigation
   useEffect(() => {
-    const validTabs = ['dashboard', 'ai-consult', 'tools', 'hospitals', 'nutrition', 'exercises', 'diseases', 'articles', 'happiness', 'stress', 'first-aid', 'faq', 'terms', 'privacy'];
-
-    const syncFromLocation = () => {
-      const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-      const hash = window.location.hash.replace('#', '');
-
-      if (pathname.startsWith('/diseases/')) {
-        const diseaseId = pathname.replace('/diseases/', '');
-        const found = diseases.find(d => d.id === diseaseId);
-        if (found) {
-          setSelectedDisease(found);
-          setActiveTab('disease-detail');
-          return;
-        }
-      } else if (pathname.startsWith('/articles/')) {
-        const articleSlug = pathname.replace('/articles/', '');
-        const found = articles.find(a => a.slug === articleSlug);
-        if (found) {
-          setSelectedArticle(found);
-          setActiveTab('article-detail');
-          return;
-        }
-      } else if (pathname.startsWith('/disorders/')) {
-        const disorderId = pathname.replace('/disorders/', '');
-        const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id === disorderId);
-        if (found) {
-          setSelectedDisorder(found);
-          setActiveTab('disorder-detail');
-          return;
-        }
-      } else if (pathname !== '/' && validTabs.includes(pathname.slice(1))) {
-        setActiveTab(pathname.slice(1));
-        return;
-      }
-
-      if (hash) {
-        if (hash.startsWith('diseases-')) {
-          const diseaseId = hash.replace('diseases-', '');
-          const found = diseases.find(d => d.id === diseaseId);
-          if (found) {
-            setSelectedDisease(found);
-            setActiveTab('disease-detail');
-          }
-        } else if (hash.startsWith('articles-')) {
-          const articleSlug = hash.replace('articles-', '');
-          const found = articles.find(a => a.slug === articleSlug);
-          if (found) {
-            setSelectedArticle(found);
-            setActiveTab('article-detail');
-          }
-        } else if (hash.startsWith('disorders-')) {
-          const disorderId = hash.replace('disorders-', '');
-          const found = PSYCHOLOGICAL_DISORDERS_DATA.find(d => d.id === disorderId);
-          if (found) {
-            setSelectedDisorder(found);
-            setActiveTab('disorder-detail');
-          }
-        } else if (validTabs.includes(hash)) {
-          setActiveTab(hash);
-        }
-      } else if (pathname === '/') {
-        setActiveTab('home');
-      }
+    const syncFromPopState = () => {
+      const resolved = resolveRouteFromLocation(diseases, articles);
+      isHandlingPopStateRef.current = true;
+      setSelectedDisease(resolved.selectedDisease);
+      setSelectedArticle(resolved.selectedArticle);
+      setSelectedDisorder(resolved.selectedDisorder);
+      setActiveTab(resolved.activeTab);
     };
 
-    syncFromLocation();
-    window.addEventListener('popstate', syncFromLocation);
-    return () => window.removeEventListener('popstate', syncFromLocation);
+    window.addEventListener('popstate', syncFromPopState);
+    return () => window.removeEventListener('popstate', syncFromPopState);
   }, [diseases, articles]);
 
-  // Keep browser URL path and head SEO metadata synchronized on every view change
+  // Keep browser URL path, head SEO metadata, and GA4 page_view synchronized on every view change
   useEffect(() => {
     const nextPath = getPathForRoute(activeTab, selectedDisease, selectedArticle, selectedDisorder);
-    if (window.location.pathname !== nextPath) {
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+
+    if (isHandlingPopStateRef.current) {
+      isHandlingPopStateRef.current = false;
+    } else if (currentPath !== nextPath) {
       window.history.pushState(null, '', nextPath);
     }
+
     const seoMeta = buildSeoMeta(activeTab, selectedDisease, selectedArticle, selectedDisorder);
     applySeoMetaToDocument(seoMeta);
+    trackPageView(nextPath, seoMeta.title);
   }, [activeTab, selectedDisease, selectedArticle, selectedDisorder]);
 
   const handleSelectDisease = (d: Disease | null) => {
@@ -311,7 +395,13 @@ function AppContent() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#2D1810] flex flex-col font-sans selection:bg-[#722F37] selection:text-white overflow-x-clip">
-      
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#4A121A] focus:text-white focus:text-xs focus:font-bold focus:shadow-lg"
+      >
+        {isUrdu ? 'مرکزی مواد پر جائیں' : 'Skip to main content'}
+      </a>
+
       {/* Top Sticky Navigation */}
       <Navbar
         activeTab={activeTab}
@@ -321,7 +411,7 @@ function AppContent() {
       />
 
       {/* Main Body Content based on Active Tab */}
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         {activeTab === 'home' && (
           <div className="space-y-10 sm:space-y-14 lg:space-y-16 pb-10 sm:pb-14">
             
@@ -351,6 +441,9 @@ function AppContent() {
                     ? 'عالمی ادارہ صحت (WHO)، امریکی سینٹرز فار ڈیزیز کنٹرول (CDC)، برطانوی نیشنل ہیلتھ سروس (NHS)، اور امریکن ہارٹ ایسوسی ایشن (AHA) جیسی معتبر عالمی تنظیمیں اس بات پر متفق ہیں کہ دل کے امراض، ٹائپ 2 ذیابیطس اور ہائی بلڈ پریشر سمیت 70 فیصد سے زائد پیچیدہ بیماریوں کو بروقت اسکریننگ اور روزمرہ صحت مند عادات سے روکا جا سکتا ہے۔ ان کی مشترکہ سفارشات کے مطابق بلڈ پریشر 120/80 mmHg سے کم رکھیں، روزانہ نمک 2,000 ملی گرام سے کم اور فاسٹ فوڈ سے پرہیز کریں، ہفتے میں کم از کم 150 منٹ جسمانی سرگرمی کریں، حفاظتی ویکسین مکمل رکھیں اور ذہنی صحت کا خیال رکھیں۔ کیئر ہب گلوبل پر موجود تمام معلومات انہی عالمی معیارات کے مطابق تعلیمی آگاہی کے لیے ہیں اور یہ مستند ڈاکٹر کے براہِ راست معائنے کا متبادل نہیں ہیں۔'
                     : 'Leading international health authorities—including the World Health Organization (WHO), the U.S. Centers for Disease Control and Prevention (CDC), the UK National Health Service (NHS), and the American Heart Association (AHA)—consistently advise that the majority of premature cardiovascular, metabolic, and lifestyle illnesses can be prevented or controlled through regular screening and everyday preventive habits. Their unified guidance recommends maintaining resting blood pressure below 120/80 mmHg, limiting daily sodium intake under 2,000 mg and added sugars, completing at least 150 minutes of moderate physical activity weekly, keeping routine immunizations current, and seeking early professional care for both physical symptoms and psychological wellbeing. All educational tools, reference ranges, and global hospital directories on CareHub Global align with these international standards to empower informed patient decisions alongside licensed medical consultation.'}
                 </p>
+                <div className="pt-2">
+                  <MedicalSourcesDisclaimer topic="general" onNavigateTab={setActiveTab} compact />
+                </div>
               </div>
             </section>
 
@@ -429,7 +522,7 @@ function AppContent() {
                       {metrics[metrics.length - 1]?.weightKg || 77.6} <span className="text-xs font-sans font-normal text-[#8C766F]">kg</span>
                     </div>
                     <p className="text-[11px] text-[#78615A] font-semibold mt-1">
-                      {isUrdu ? 'ایشیائی BMI 25.3 (ہدف: 22.9)' : 'Asian BMI 25.3 (Target: 22.9)'}
+                      {isUrdu ? 'WHO معیار BMI 25.3 (ہدف: 22.9)' : 'WHO BMI 25.3 (Target: 22.9)'}
                     </p>
                   </div>
                 </div>
@@ -458,8 +551,8 @@ function AppContent() {
 
                   <p className="text-xs sm:text-sm text-[#5F4B44] leading-relaxed">
                     {isUrdu
-                      ? 'جلنا، گلے میں چیز پھنسنا، شدید خون بہنا، ہڈی ٹوٹنا، لو لگنا، سانپ کا کاٹنا، کرنٹ لگنا، دل کا دورہ اور بے ہوشی کی صورت میں آسان اردو و انگریزی ہدایات، آواز میں سننے کی سہولت، سی پی آر ٹائمر اور ریسکیو 1122 مدد۔'
-                      : 'Clear, easy-to-follow instructions for Burns, Choking, Severe Bleeding, Fractures, Heatstroke, Snake Bite, Electric Shock, Heart Attack, and Fainting — plus voice read-aloud, CPR beat helper, and Rescue 1122 support.'}
+                      ? 'جلنا، گلے میں چیز پھنسنا، شدید خون بہنا، ہڈی ٹوٹنا، لو لگنا، سانپ کا کاٹنا، کرنٹ لگنا، دل کا دورہ اور بے ہوشی کی صورت میں آسان اردو و انگریزی ہدایات، آواز میں سننے کی سہولت، سی پی آر ٹائمر اور عالمی ایمرجنسی نمبرز۔'
+                      : 'Clear, easy-to-follow instructions for Burns, Choking, Severe Bleeding, Fractures, Heatstroke, Snake Bite, Electric Shock, Heart Attack, and Fainting — plus voice read-aloud, CPR beat helper, and global emergency hotlines.'}
                   </p>
 
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -495,20 +588,27 @@ function AppContent() {
                     <span>{isUrdu ? 'مکمل فرسٹ ایڈ گائیڈ کھولیں' : 'Open First Aid Guide'}</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </button>
-                  <a
-                    href="tel:1122"
+                  <button
+                    type="button"
+                    onClick={() => setEmergencyModalOpen(true)}
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold transition-colors cursor-pointer"
                   >
                     <PhoneCall className="w-3.5 h-3.5 text-rose-700" />
-                    <span>{isUrdu ? 'فوری مدد: 1122 ایمبولینس' : 'Emergency Helpline: Dial 1122'}</span>
-                  </a>
+                    <span>{isUrdu ? 'عالمی ایمرجنسی ہاٹ لائنز (911/999/112)' : 'Global Emergency Hotlines'}</span>
+                  </button>
                 </div>
               </div>
             </section>
 
             {/* Section B Interactive Hub: Lab Checker, WHO Calculators, Daily Meds/Water & WHO Immunization */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <ClinicalToolsHub onAskAiWithLabReport={handleAskAiWithLabReport} />
+              <ClinicalToolsHub
+                onAskAiWithLabReport={handleAskAiWithLabReport}
+                onNavigateTab={(t) => {
+                  setActiveTab(t);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
             </section>
 
             {/* Global 11-Country Hospitals Directory Highlight */}
@@ -861,12 +961,14 @@ function AppContent() {
                     <span>{isUrdu ? 'اے آئی میڈیکل کنسلٹنٹ کھولیں' : 'Open AI Medical Helper'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                  <a
-                    href="tel:1122"
+                  <button
+                    type="button"
+                    onClick={() => setEmergencyModalOpen(true)}
                     className="px-6 py-3 rounded-xl bg-rose-900/60 hover:bg-rose-900 border border-rose-300/30 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <span>{isUrdu ? 'قومی ایمرجنسی: 1122 پر کال کریں' : 'Emergency Helpline: Dial 1122'}</span>
-                  </a>
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    <span>{isUrdu ? 'عالمی ایمرجنسی ہاٹ لائنز دیکھیں' : 'Global Emergency Hotlines'}</span>
+                  </button>
                 </div>
               </div>
             </section>
@@ -921,219 +1023,244 @@ function AppContent() {
           </div>
         )}
 
-        {/* Dedicated Psychological Disorder Full Page */}
-        {activeTab === 'disorder-detail' && selectedDisorder && (
-          <PsychologicalDisorderDetailPage
-            disorder={selectedDisorder}
-            onBack={() => handleSelectDisorder(null)}
-            onSelectDisorder={handleSelectDisorder}
-            onNavigateTab={(t) => {
-              setActiveTab(t);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onAskAiAboutDisorder={handleAskAiWithLabReport}
-          />
-        )}
+        <Suspense fallback={<RouteLoadingFallback isUrdu={isUrdu} />}>
+          {/* Dedicated Psychological Disorder Full Page */}
+          {activeTab === 'disorder-detail' && selectedDisorder && (
+            <PsychologicalDisorderDetailPage
+              disorder={selectedDisorder}
+              onBack={() => handleSelectDisorder(null)}
+              onSelectDisorder={handleSelectDisorder}
+              onNavigateTab={(t) => {
+                setActiveTab(t);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onAskAiAboutDisorder={handleAskAiWithLabReport}
+            />
+          )}
 
-        {/* Dedicated Disease Full Page */}
-        {activeTab === 'disease-detail' && selectedDisease && (
-          <DiseaseDetailPage
-            disease={selectedDisease}
-            onBack={() => {
-              setActiveTab('diseases');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateToHospital={(h) => {
-              setSelectedHospital(h);
-              setActiveTab('hospitals');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateTab={setActiveTab}
-          />
-        )}
+          {/* Dedicated Disease Full Page */}
+          {activeTab === 'disease-detail' && selectedDisease && (
+            <DiseaseDetailPage
+              disease={selectedDisease}
+              onBack={() => {
+                setActiveTab('diseases');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateToHospital={(h) => {
+                setSelectedHospital(h);
+                setActiveTab('hospitals');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
-        {/* Dedicated Article Full Page */}
-        {activeTab === 'article-detail' && selectedArticle && (
-          <ArticleDetailPage
-            article={selectedArticle}
-            onBack={() => {
-              setActiveTab('articles');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onSelectArticle={handleSelectArticle}
-            onNavigateTab={setActiveTab}
-          />
-        )}
+          {/* Dedicated Article Full Page */}
+          {activeTab === 'article-detail' && selectedArticle && (
+            <ArticleDetailPage
+              article={selectedArticle}
+              onBack={() => {
+                setActiveTab('articles');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onSelectArticle={handleSelectArticle}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
-        {/* The Four Laws of Happiness Dedicated Page */}
-        {activeTab === 'happiness' && (
-          <FourLawsOfHappinessPage
-            onBack={() => {
-              setActiveTab('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateTab={setActiveTab}
-          />
-        )}
+          {/* The Four Laws of Happiness Dedicated Page */}
+          {activeTab === 'happiness' && (
+            <FourLawsOfHappinessPage
+              onBack={() => {
+                setActiveTab('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
-        {/* Stress Release Dedicated Page */}
-        {activeTab === 'stress' && (
-          <StressReleasePage
-            onBack={() => {
-              setActiveTab('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateTab={setActiveTab}
-          />
-        )}
+          {/* Stress Release Dedicated Page */}
+          {activeTab === 'stress' && (
+            <StressReleasePage
+              onBack={() => {
+                setActiveTab('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateTab={setActiveTab}
+            />
+          )}
 
-        {/* First Aid Guide Dedicated Page */}
-        {activeTab === 'first-aid' && (
-          <FirstAidGuidePage
-            onBack={() => {
-              setActiveTab('home');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateTab={(t) => {
-              setActiveTab(t);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
-          />
-        )}
+          {/* First Aid Guide Dedicated Page */}
+          {activeTab === 'first-aid' && (
+            <FirstAidGuidePage
+              onBack={() => {
+                setActiveTab('home');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateTab={(t) => {
+                setActiveTab(t);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
+            />
+          )}
 
-        {/* Health Dashboard Tab */}
-        {activeTab === 'dashboard' && (
-          <HealthDashboard
-            metrics={metrics}
-            onAddMetric={handleAddMetric}
-          />
-        )}
+          {/* Health Dashboard Tab */}
+          {activeTab === 'dashboard' && (
+            <HealthDashboard
+              metrics={metrics}
+              onAddMetric={handleAddMetric}
+            />
+          )}
 
-        {/* AI Medical Consultant Tab */}
-        {activeTab === 'ai-consult' && (
-          <AiMedicalConsultant
-            initialPrompt={aiInitialPrompt}
-            onConsumeInitialPrompt={() => setAiInitialPrompt(undefined)}
-            onNavigateToHospitals={() => {
-              setHospitalCityFilter('All');
-              setHospitalSpecialtyFilter('All');
-              setActiveTab('hospitals');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateToDiseases={() => {
-              setActiveTab('diseases');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onNavigateToNutrition={() => {
-              setActiveTab('nutrition');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
+          {/* AI Medical Consultant Tab */}
+          {activeTab === 'ai-consult' && (
+            <AiMedicalConsultant
+              initialPrompt={aiInitialPrompt}
+              onConsumeInitialPrompt={() => setAiInitialPrompt(undefined)}
+              onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
+              onNavigateTab={(t) => {
+                setActiveTab(t);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateToHospitals={() => {
+                setHospitalCityFilter('All');
+                setHospitalSpecialtyFilter('All');
+                setActiveTab('hospitals');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateToDiseases={() => {
+                setActiveTab('diseases');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateToNutrition={() => {
+                setActiveTab('nutrition');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          )}
 
-        {/* Section B: Lab Report Checker, WHO Calculators, Daily Meds & EPI Vaccination Tab */}
-        {activeTab === 'tools' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <ClinicalToolsHub onAskAiWithLabReport={handleAskAiWithLabReport} />
-          </div>
-        )}
+          {/* Section B: Lab Report Checker, WHO Calculators, Daily Meds & EPI Vaccination Tab */}
+          {activeTab === 'tools' && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <ClinicalToolsHub
+                onAskAiWithLabReport={handleAskAiWithLabReport}
+                onNavigateTab={(t) => {
+                  setActiveTab(t);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </div>
+          )}
 
-        {/* WHO Health & Fitness Exercises Tab */}
-        {activeTab === 'exercises' && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <FitnessExercisesSection />
-          </div>
-        )}
+          {/* WHO Health & Fitness Exercises Tab */}
+          {activeTab === 'exercises' && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              <FitnessExercisesSection />
+            </div>
+          )}
 
-        {/* Global 11-Country Hospitals Tab */}
-        {activeTab === 'hospitals' && (
-          <KarachiHospitalsSection
-            hospitals={hospitals}
-            selectedHospital={selectedHospital}
-            onSelectHospital={setSelectedHospital}
-            onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
-            initialCountry={hospitalCountryFilter}
-            initialCity={hospitalCityFilter}
-            initialSpecialty={hospitalSpecialtyFilter}
-          />
-        )}
+          {/* Global 11-Country Hospitals Tab */}
+          {activeTab === 'hospitals' && (
+            <KarachiHospitalsSection
+              hospitals={hospitals}
+              selectedHospital={selectedHospital}
+              onSelectHospital={setSelectedHospital}
+              onOpenEmergencyModal={() => setEmergencyModalOpen(true)}
+              initialCountry={hospitalCountryFilter}
+              initialCity={hospitalCityFilter}
+              initialSpecialty={hospitalSpecialtyFilter}
+            />
+          )}
 
-        {/* Nutrition & Diets Tab */}
-        {activeTab === 'nutrition' && (
-          <NutritionPlansSection
-            plans={nutritionPlans}
-            selectedPlan={selectedPlan}
-            onSelectPlan={setSelectedPlan}
-          />
-        )}
+          {/* Nutrition & Diets Tab */}
+          {activeTab === 'nutrition' && (
+            <NutritionPlansSection
+              plans={nutritionPlans}
+              selectedPlan={selectedPlan}
+              onSelectPlan={setSelectedPlan}
+            />
+          )}
 
-        {/* Disease Encyclopedia Tab */}
-        {activeTab === 'diseases' && (
-          <DiseaseEncyclopediaSection
-            diseases={diseases}
-            selectedDisease={selectedDisease}
-            onSelectDisease={handleSelectDisease}
-            onNavigateToHospitalWithSpecialty={handleNavigateToHospitalSpecialty}
-          />
-        )}
+          {/* Disease Encyclopedia Tab */}
+          {activeTab === 'diseases' && (
+            <DiseaseEncyclopediaSection
+              diseases={diseases}
+              selectedDisease={selectedDisease}
+              onSelectDisease={handleSelectDisease}
+              onNavigateToHospitalWithSpecialty={handleNavigateToHospitalSpecialty}
+            />
+          )}
 
-        {/* Clinical Articles Tab */}
-        {activeTab === 'articles' && (
-          <ArticlesSection
-            articles={articles}
-            selectedArticle={selectedArticle}
-            onSelectArticle={handleSelectArticle}
-          />
-        )}
+          {/* Clinical Articles Tab */}
+          {activeTab === 'articles' && (
+            <ArticlesSection
+              articles={articles}
+              selectedArticle={selectedArticle}
+              onSelectArticle={handleSelectArticle}
+            />
+          )}
 
-        {/* FAQ Tab */}
-        {activeTab === 'faq' && <FaqSection />}
+          {/* FAQ Tab */}
+          {activeTab === 'faq' && <FaqSection />}
 
-        {/* Terms of Service Tab */}
-        {activeTab === 'terms' && (
-          <TermsAndPrivacyPages type="terms" onBack={() => setActiveTab('home')} />
-        )}
+          {/* Terms of Service Tab */}
+          {activeTab === 'terms' && (
+            <TermsAndPrivacyPages type="terms" onBack={() => setActiveTab('home')} />
+          )}
 
-        {/* Privacy Policy Tab */}
-        {activeTab === 'privacy' && (
-          <TermsAndPrivacyPages type="privacy" onBack={() => setActiveTab('home')} />
-        )}
+          {/* Privacy Policy Tab */}
+          {activeTab === 'privacy' && (
+            <TermsAndPrivacyPages type="privacy" onBack={() => setActiveTab('home')} />
+          )}
+        </Suspense>
       </main>
 
-      {/* Global Interactive Modals */}
-      <GlobalSearchModal
-        isOpen={searchModalOpen}
-        onClose={() => setSearchModalOpen(false)}
-        onSelectHospital={(h) => {
-          setSelectedHospital(h);
-          setActiveTab('hospitals');
-        }}
-        onSelectDisease={(d) => {
-          handleSelectDisease(d);
-        }}
-        onSelectNutritionPlan={(p) => {
-          setSelectedPlan(p);
-          setActiveTab('nutrition');
-        }}
-        onSelectArticle={(a) => {
-          handleSelectArticle(a);
-        }}
-        onNavigateTab={(t) => setActiveTab(t)}
-      />
+      {/* Global Interactive Modals (Lazy-loaded on demand) */}
+      {searchModalOpen && (
+        <Suspense fallback={null}>
+          <GlobalSearchModal
+            isOpen={searchModalOpen}
+            onClose={() => setSearchModalOpen(false)}
+            onSelectHospital={(h) => {
+              setSelectedHospital(h);
+              setActiveTab('hospitals');
+            }}
+            onSelectDisease={(d) => {
+              handleSelectDisease(d);
+            }}
+            onSelectNutritionPlan={(p) => {
+              setSelectedPlan(p);
+              setActiveTab('nutrition');
+            }}
+            onSelectArticle={(a) => {
+              handleSelectArticle(a);
+            }}
+            onNavigateTab={(t) => setActiveTab(t)}
+          />
+        </Suspense>
+      )}
 
-      <HealthAssessmentScanner
-        isOpen={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onNavigateTab={setActiveTab}
-        onNavigateToCity={handleNavigateToCity}
-        onNavigateToCountry={handleNavigateToCountry}
-      />
+      {scannerOpen && (
+        <Suspense fallback={null}>
+          <HealthAssessmentScanner
+            isOpen={scannerOpen}
+            onClose={() => setScannerOpen(false)}
+            onNavigateTab={setActiveTab}
+            onNavigateToCity={handleNavigateToCity}
+            onNavigateToCountry={handleNavigateToCountry}
+          />
+        </Suspense>
+      )}
 
-      <EmergencyDirectoryModal
-        isOpen={emergencyModalOpen}
-        onClose={() => setEmergencyModalOpen(false)}
-      />
+      {emergencyModalOpen && (
+        <Suspense fallback={null}>
+          <EmergencyDirectoryModal
+            isOpen={emergencyModalOpen}
+            onClose={() => setEmergencyModalOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Footer */}
       <Footer

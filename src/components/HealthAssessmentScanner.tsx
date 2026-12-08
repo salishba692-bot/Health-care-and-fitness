@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
   CheckCircle2, 
@@ -33,6 +33,15 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
   const [primaryConcern, setPrimaryConcern] = useState<string>('general');
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -97,6 +106,9 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
       onClick={onClose}
     >
       <div 
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scanner-modal-title"
         className="w-full max-w-xl bg-[#FAF7F2] rounded-3xl shadow-2xl border border-[#D9C4B5] overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95"
         onClick={(e) => e.stopPropagation()}
       >
@@ -107,7 +119,7 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-serif text-xl font-bold text-[#4A121A]">
+              <h3 id="scanner-modal-title" className="font-serif text-xl font-bold text-[#4A121A]">
                 {isUrdu ? 'کیئر ہب WHO ہیلتھ اسکین' : 'CareHub WHO Health Scan'}
               </h3>
               <p className="text-xs text-[#78615A]">
@@ -116,7 +128,9 @@ export const HealthAssessmentScanner: React.FC<HealthAssessmentScannerProps> = (
             </div>
           </div>
           <button 
+            type="button"
             onClick={onClose}
+            aria-label={isUrdu ? 'ہیلتھ اسکین بند کریں' : 'Close health scan modal'}
             className="p-1.5 text-[#78615A] hover:bg-[#F2EAE2] rounded-xl cursor-pointer"
           >
             <X className="w-5 h-5" />
