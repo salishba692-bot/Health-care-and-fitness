@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, ExternalLink } from 'lucide-react';
 import { GLOBAL_COUNTRIES } from '../data/hospitalsData';
 import { COUNTRY_URDU } from '../data/urduTranslations';
 import { PakistanCity } from '../types';
@@ -198,6 +198,20 @@ export const Footer: React.FC<FooterProps> = ({
                 <button type="button" onClick={() => { onNavigateTab('privacy'); scrollToTop(); }} className="hover:text-amber-200 transition-colors block cursor-pointer">
                   {isUrdu ? 'رازداری کی پالیسی (Privacy Policy)' : 'Privacy Policy'}
                 </button>
+              </li>
+              <li className="pt-2 border-t border-[#6B1E28]">
+                <span className="block text-[11px] font-bold uppercase tracking-wider text-amber-200 mb-1">
+                  {isUrdu ? 'پارٹنر پلیٹ فارم' : 'Partner Platform'}
+                </span>
+                <a
+                  href="https://careerguidance-five.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-amber-100 hover:text-amber-200 underline underline-offset-4 transition-colors"
+                >
+                  <span>AspireHub</span>
+                  <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                </a>
               </li>
             </ul>
           </div>
